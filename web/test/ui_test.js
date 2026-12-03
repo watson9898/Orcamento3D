@@ -27,6 +27,7 @@ const check = (cond, msg) => { console.log((cond ? 'OK   ' : 'FALHA ') + msg); i
   await send('Page.navigate', { url }); await sleep(800);
   await ev('localStorage.clear(); location.reload()'); await sleep(800);
   await shot('01_vazio');
+  check((await txt('#rPreco')) === '—' && (await txt('#rLucro')) === '—', 'formulario vazio mostra — (sem preco falso)');
 
   // manual: 100 g, 5 h -> R$ 23,00 com os padroes
   await type('#cliente', 'Cliente Teste'); await type('#peca', 'Suporte de headset');

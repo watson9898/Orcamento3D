@@ -50,9 +50,10 @@
     const { job, q } = current();
     $('lucroTx').textContent = job.lucroPct + '%';
     $('margemTx').textContent = job.lucroPct ? '(margem de ' + Math.round(job.lucroPct / (100 + job.lucroPct) * 100) + '% do preço)' : '';
-    $('rPreco').textContent = fmtBRL(q.preco);
-    $('rUnit').textContent = q.qtd > 1 ? fmtBRL(q.precoUnit) + ' cada · ' + q.qtd + ' peças' : '';
-    $('rLucro').textContent = fmtBRL(q.lucro);
+    const ok = job.gramas > 0 && job.horas > 0;
+    $('rPreco').textContent = ok ? fmtBRL(q.preco) : '—';
+    $('rUnit').textContent = ok && q.qtd > 1 ? fmtBRL(q.precoUnit) + ' cada · ' + q.qtd + ' peças' : '';
+    $('rLucro').textContent = ok ? fmtBRL(q.lucro) : '—';
     $('rCusto').textContent = fmtBRL(q.custo);
     const itens = q.itens.filter(i => i.valor > 0.004);
     if (q.taxaValor) itens.push({ nome: 'Taxa da plataforma', valor: q.taxaValor });

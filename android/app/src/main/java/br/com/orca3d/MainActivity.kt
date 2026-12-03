@@ -3,6 +3,7 @@ package br.com.orca3d
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.ActivityNotFoundException
+import android.content.ClipData
 import android.content.Intent
 import android.graphics.Color
 import android.net.Uri
@@ -98,7 +99,9 @@ class MainActivity : Activity() {
                 .putExtra(Intent.EXTRA_STREAM, uri)
                 .putExtra(Intent.EXTRA_TEXT, text)
                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            runOnUiThread { startActivity(Intent.createChooser(send, "Enviar orçamento")) }
+            send.clipData = ClipData.newRawUri("orcamento", uri)   // permissao de leitura chega ao menu e ao app escolhido
+            val chooser = Intent.createChooser(send, "Enviar orçamento").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            runOnUiThread { startActivity(chooser) }
         }
     }
 
