@@ -1,0 +1,15 @@
+CLAUDE.md
+historico/
+.claude/
+*.lnk
+_planejamento_local/
+_referencias_locais/
+desktop.ini
+*.apk
+android/.gradle/
+android/.kotlin/
+android/build/
+android/app/build/
+android/local.properties
+*.iml
+.idea/

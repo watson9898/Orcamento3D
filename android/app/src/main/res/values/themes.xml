@@ -1,0 +1,7 @@
+<resources>
+    <style name="Theme.Orca" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@android:color/black</item>
+        <item name="android:statusBarColor">#16130F</item>
+        <item name="android:navigationBarColor">#120F0C</item>
+    </style>
+</resources>
