@@ -1,0 +1,10 @@
+{
+  "name": "Orça3D — orçamento de impressão 3D",
+  "short_name": "Orça3D",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#16130F",
+  "theme_color": "#16130F",
+  "lang": "pt-BR",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}
