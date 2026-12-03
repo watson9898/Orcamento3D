@@ -93,7 +93,13 @@
   }
 
   async function readPrintFile(name, buf) {
-    const lower = String(name).toLowerCase();
+    let lower = String(name).toLowerCase();
+    // sem extensao conhecida (alguns seletores do Android): reconhece pelo conteudo
+    if (!/\.(3mf|gcode|stl|obj|step|stp)$/.test(lower)) {
+      const h = new Uint8Array(buf, 0, Math.min(4, buf.byteLength));
+      if (h[0] === 0x50 && h[1] === 0x4b) lower += '.3mf';
+      else if (/^\s*(;|G\d|M\d)/.test(new TextDecoder().decode(new Uint8Array(buf, 0, Math.min(64, buf.byteLength))))) lower += '.gcode';
+    }
     if (/\.(stl|obj|step|stp)$/.test(lower)) throw new Error(MSG_FATIAR);
     if (lower.endsWith('.gcode')) {
       // estatisticas ficam no comeco (Bambu) ou no fim (Orca/Prusa): le so as pontas

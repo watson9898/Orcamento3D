@@ -44,6 +44,12 @@ const ab = s => { const b = Buffer.from(s); return b.buffer.slice(b.byteOffset, 
   assert.strictEqual(r.gramas, 15); assert.strictEqual(r.horas, 1.5); assert.strictEqual(r.placas, 2);
   assert.strictEqual(r.filamentos[0].tipo, 'PLA');
 
+  // nome sem extensao (alguns gerenciadores de arquivo do Android): reconhece pelo conteudo
+  r = await readPrintFile('document:1234', makeZip({ 'Metadata/slice_info.config': `<config>${plate(1, 3600, 10)}</config>` }));
+  assert.strictEqual(r.gramas, 10);
+  r = await readPrintFile('msf:99', ab('; total filament weight [g] : 5\n; model printing time: 30m\n'));
+  assert.strictEqual(r.horas, 0.5);
+
   // 3mf nao fatiado
   await assert.rejects(readPrintFile('projeto.3mf', makeZip({ '3D/3dmodel.model': '<model/>' })), /fatia/i);
   // arquivo que nao e zip
