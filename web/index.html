@@ -19,18 +19,34 @@
 <!-- ORÇAMENTO -->
 <section id="tab-novo" class="tab on">
   <label class="drop" id="drop">
-    <input type="file" id="arquivo" accept=".3mf,.gcode,.stl,application/octet-stream">
+    <input type="file" id="arquivo" accept=".stl,.3mf,.gcode,application/octet-stream">
     <div class="drop-ic">⇪</div>
-    <div class="drop-tx"><b>Anexar arquivo fatiado</b><span>.gcode.3mf do Bambu Studio ou .gcode — lê peso e tempo sozinho</span></div>
+    <div class="drop-tx"><b>Anexar arquivo .STL, .3MF ou .GCODE</b><span>Calcula peso, tempo e gera a prévia 3D automaticamente</span></div>
   </label>
   <div class="file-info" id="fileInfo" hidden></div>
+
+  <!-- Foto / Prévia da peça para o PDF do cliente -->
+  <div class="card foto-card">
+    <div class="foto-row">
+      <div class="foto-thumb" id="fotoThumb"><span>Sem foto</span></div>
+      <div class="foto-info">
+        <b>Imagem no PDF do cliente</b>
+        <span class="muted" id="fotoTx">Automática ao anexar .STL/.3MF ou escolha uma foto sua</span>
+        <div class="foto-btns">
+          <label class="btn sm ghost" for="fotoInput">Escolher foto</label>
+          <input type="file" id="fotoInput" accept="image/*" hidden>
+          <button type="button" class="btn sm ghost" id="btnRemFoto" hidden>Remover</button>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <div class="card">
     <div class="row2">
       <div class="f"><label for="cliente">Cliente</label><input id="cliente" placeholder="Nome do cliente" autocomplete="off"></div>
       <div class="f"><label for="fone">WhatsApp (opcional)</label><input id="fone" inputmode="tel" placeholder="(11) 91234-5678"></div>
     </div>
-    <div class="f"><label for="peca">Peça</label><input id="peca" placeholder="Ex.: suporte de headset" autocomplete="off"></div>
+    <div class="f"><label for="peca">Peça / Produto</label><input id="peca" placeholder="Ex.: suporte de headset" autocomplete="off"></div>
     <div class="row3">
       <div class="f"><label for="gramas">Peso (g)</label><input id="gramas" inputmode="decimal" placeholder="0"></div>
       <div class="f"><label for="hh">Horas</label><input id="hh" inputmode="numeric" placeholder="0"></div>
@@ -42,8 +58,8 @@
       <div class="f"><label for="extras">Extras/embal. (R$)</label><input id="extras" inputmode="decimal" placeholder="0,00"></div>
     </div>
     <div class="row2">
-      <div class="f"><label for="material">Material</label><input id="material" value="PLA" autocomplete="off"></div>
       <div class="f"><label for="prazo">Prazo (dias)</label><input id="prazo" inputmode="numeric" value="3"></div>
+      <div class="f"><label for="pix">Chave Pix (no orçamento)</label><input id="pix" placeholder="CPF, celular, e-mail..." autocomplete="off"></div>
     </div>
     <div class="f">
       <label>Canal de venda</label>
@@ -54,6 +70,18 @@
         <button type="button" class="chip" data-ch="custom">Outro</button>
       </div>
     </div>
+
+    <!-- Barra de Cupons -->
+    <div class="f cupom-box">
+      <label for="cupomInput">Cupom de desconto (promoção)</label>
+      <div class="cupom-bar">
+        <input id="cupomInput" placeholder="Ex.: PROMO15" autocomplete="off">
+        <button type="button" class="btn sm" id="btnCupom">Aplicar</button>
+      </div>
+      <div class="cupom-chips" id="cupomChips"></div>
+      <div class="cupom-status" id="cupomStatus" hidden></div>
+    </div>
+
     <div class="f lucro">
       <label for="lucro">Lucro sobre o custo: <b id="lucroTx">100%</b> <span class="muted" id="margemTx"></span></label>
       <input type="range" id="lucro" min="0" max="300" step="10" value="100">
@@ -64,6 +92,7 @@
     <div class="res-top">
       <div>
         <div class="res-lbl">Preço para o cliente</div>
+        <div class="res-sub-risc" id="rSub" hidden></div>
         <div class="res-preco" id="rPreco">—</div>
         <div class="res-unit" id="rUnit"></div>
       </div>
@@ -73,20 +102,30 @@
         <div class="res-ganho" id="rGanho"></div>
       </div>
     </div>
+
+    <!-- Preço final editável -->
+    <div class="manual-row">
+      <label for="precoManual">Ajustar preço final (R$):</label>
+      <div class="manual-inp">
+        <input id="precoManual" inputmode="decimal" placeholder="Automático">
+        <button type="button" class="btn sm ghost" id="btnResetPreco" hidden>↺ Auto</button>
+      </div>
+    </div>
+
     <div class="mercado" id="rMercado" hidden>
       <div class="merc-top"><span class="merc-badge" id="mBadge"></span><span class="merc-faixa" id="mFaixa"></span></div>
       <div class="merc-dica" id="mDica"></div>
     </div>
     <div class="aviso" id="rAviso" hidden></div>
     <details class="custos">
-      <summary>Custo <b id="rCusto">R$ 0,00</b> — ver detalhes</summary>
+      <summary>Seu custo interno: <b id="rCusto">R$ 0,00</b> (não vai para o cliente) — detalhes</summary>
       <div id="rItens"></div>
     </details>
   </div>
 
   <div class="acoes">
+    <button class="btn" id="btnPdf">Gerar PDF p/ cliente</button>
     <button class="btn zap" id="btnZap">Enviar no WhatsApp</button>
-    <button class="btn" id="btnImg">Compartilhar imagem</button>
     <button class="btn ghost" id="btnCopiar">Copiar texto</button>
     <button class="btn ghost" id="btnSalvar">Salvar</button>
   </div>
@@ -116,13 +155,24 @@
 <section id="tab-cfg" class="tab">
   <p class="muted pad">Preencha uma vez. Todo orçamento usa estes valores.</p>
   <form id="cfgForm"></form>
+
+  <!-- Gerenciador de Cupons -->
+  <fieldset class="cupons-cfg">
+    <legend>Cupons de desconto</legend>
+    <div id="cfgCuponsLista"></div>
+    <div class="row3 cupom-add">
+      <div class="f"><label for="ncCod">Código</label><input id="ncCod" placeholder="EX: VIP10" autocomplete="off"></div>
+      <div class="f"><label for="ncTipo">Tipo</label><select id="ncTipo"><option value="pct">% off</option><option value="fixo">R$ off</option></select></div>
+      <div class="f"><label for="ncVal">Valor</label><input id="ncVal" inputmode="decimal" placeholder="10"></div>
+    </div>
+    <button type="button" class="btn sm" id="btnAddCupom" style="width:100%;margin-bottom:10px">Adicionar cupom</button>
+  </fieldset>
+
   <div class="acoes acoes-1"><button class="btn ghost" id="btnPadrao" type="button">Voltar aos valores padrão</button></div>
   <div class="card dica">
-    <b>Como o preço é calculado</b>
-    <p>Custo = filamento + energia + desgaste da impressora + reserva para falhas + seu trabalho + extras.<br>
-    Preço = custo × (1 + lucro). Com 100% de lucro o preço é o dobro do custo: metade do que o cliente paga é lucro.<br>
-    Nos canais <b>Shopee</b> (20% + R$ 4) e <b>Mercado Livre</b> (16% + R$ 6), o app aplica cálculo reverso para a taxa sair do preço sem comer seu lucro.<br>
-    O termômetro compara seu preço com a faixa média praticada no Brasil em impressão FDM.</p>
+    <b>Como funciona</b>
+    <p>Seus custos internos (filamento, energia, desgaste, falhas e preparo) aparecem só para você.<br>
+    Para o cliente, o PDF e o WhatsApp mostram apenas o essencial: peça, imagem (quando houver), desconto do cupom, valor final, prazo e Pix.</p>
   </div>
 </section>
 </main>
@@ -136,6 +186,7 @@
 
 <script src="calc.js"></script>
 <script src="parse.js"></script>
+<script src="pdf.js"></script>
 <script src="store.js"></script>
 <script src="app.js"></script>
 </body>

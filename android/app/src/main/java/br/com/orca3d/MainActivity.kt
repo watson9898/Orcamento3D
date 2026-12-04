@@ -42,9 +42,12 @@ class MainActivity : Activity() {
             override fun onShowFileChooser(view: WebView, cb: ValueCallback<Array<Uri>>, params: FileChooserParams): Boolean {
                 fileCallback?.onReceiveValue(null)
                 fileCallback = cb
-                val pick = Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")
+                val isImage = params.acceptTypes?.any { it.contains("image") } == true
+                val pick = Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE)
+                    .setType(if (isImage) "image/*" else "*/*")
+                val title = if (isImage) "Escolher foto da peça" else "Arquivo 3D (.stl, .3mf, .gcode)"
                 return try {
-                    startActivityForResult(Intent.createChooser(pick, "Arquivo fatiado (.gcode.3mf)"), REQ_FILE); true
+                    startActivityForResult(Intent.createChooser(pick, title), REQ_FILE); true
                 } catch (e: ActivityNotFoundException) {
                     fileCallback = null; false
                 }
@@ -90,16 +93,26 @@ class MainActivity : Activity() {
 
         @JavascriptInterface
         fun shareImage(base64Png: String, text: String) {
+            shareFile(base64Png, "orcamento.png", "image/png", text)
+        }
+
+        @JavascriptInterface
+        fun sharePdf(base64Pdf: String, fileName: String, text: String) {
+            val safe = fileName.replace(Regex("[^a-zA-Z0-9._-]"), "_").ifBlank { "orcamento.pdf" }
+            shareFile(base64Pdf, safe, "application/pdf", text)
+        }
+
+        private fun shareFile(base64Data: String, fileName: String, mime: String, text: String) {
             val dir = File(cacheDir, "share").apply { mkdirs() }
-            val f = File(dir, "orcamento.png")
-            f.writeBytes(Base64.decode(base64Png, Base64.DEFAULT))
+            val f = File(dir, fileName)
+            f.writeBytes(Base64.decode(base64Data, Base64.DEFAULT))
             val uri = FileProvider.getUriForFile(this@MainActivity, "br.com.orca3d.files", f)
             val send = Intent(Intent.ACTION_SEND)
-                .setType("image/png")
+                .setType(mime)
                 .putExtra(Intent.EXTRA_STREAM, uri)
                 .putExtra(Intent.EXTRA_TEXT, text)
                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            send.clipData = ClipData.newRawUri("orcamento", uri)   // permissao de leitura chega ao menu e ao app escolhido
+            send.clipData = ClipData.newRawUri("orcamento", uri)
             val chooser = Intent.createChooser(send, "Enviar orçamento").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             runOnUiThread { startActivity(chooser) }
         }

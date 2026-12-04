@@ -33,6 +33,14 @@
     custom: { nome: 'Personalizado', taxaPlataforma: null, taxaFixa: null },
   };
 
+  // Cupons iniciais (editaveis em Ajustes)
+  const DEFAULT_COUPONS = [
+    { codigo: 'PIX5', tipo: 'pct', valor: 5 },
+    { codigo: 'BEMVINDO10', tipo: 'pct', valor: 10 },
+    { codigo: 'PROMO15', tipo: 'pct', valor: 15 },
+    { codigo: 'VIP20', tipo: 'pct', valor: 20 },
+  ];
+
   function parseNum(v) {
     if (typeof v === 'number') return isFinite(v) && v > 0 ? v : 0;
     let s = String(v == null ? '' : v).trim().replace(/[^\d.,-]/g, '');
@@ -43,7 +51,16 @@
   }
 
   function fmtBRL(n) {
-    return 'R$ ' + (Number(n) || 0).toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    const neg = Number(n) < 0;
+    const abs = Math.abs(Number(n) || 0);
+    return (neg ? '-R$ ' : 'R$ ') + abs.toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  }
+
+  function findCoupon(code, list) {
+    const clean = String(code || '').trim().toUpperCase();
+    if (!clean) return null;
+    const arr = Array.isArray(list) ? list : DEFAULT_COUPONS;
+    return arr.find(c => String(c.codigo || '').trim().toUpperCase() === clean) || null;
   }
 
   // Referencia de preco praticado no mercado brasileiro (FDM PLA/PETG)
@@ -96,24 +113,44 @@
     const custo = itens.reduce((s, i) => s + i.valor, 0);
     const taxa = Math.min(taxaPct, 90) / 100;
     const taxaFixa = taxaFixaUnit > 0 ? taxaFixaUnit : 0;
-    let preco = (custo * (1 + parseNum(c.lucroPct) / 100) + taxaFixa) / (1 - taxa);
+    let precoCalc = (custo * (1 + parseNum(c.lucroPct) / 100) + taxaFixa) / (1 - taxa);
     const passo = parseNum(c.arredondar);
-    if (passo) preco = Math.ceil(preco / passo - 1e-9) * passo;
+    if (passo) precoCalc = Math.ceil(precoCalc / passo - 1e-9) * passo;
     const minimo = parseNum(c.minimo);
-    const minimoAplicado = preco < minimo;
-    if (minimoAplicado) preco = minimo;
-    preco = Math.round(preco * 100) / 100;
-    const taxaValor = Math.round((preco * taxa + taxaFixa) * 100) / 100;
+    const minimoAplicado = precoCalc < minimo;
+    if (minimoAplicado) precoCalc = minimo;
+    precoCalc = Math.round(precoCalc * 100) / 100;
+
+    // Cupom de desconto
+    const cupom = job.cupomObj || null;
+    let desconto = 0;
+    if (cupom && precoCalc > 0) {
+      if (cupom.tipo === 'fixo') desconto = Math.min(precoCalc, parseNum(cupom.valor));
+      else desconto = precoCalc * Math.min(90, parseNum(cupom.valor)) / 100;
+      desconto = Math.round(desconto * 100) / 100;
+    }
+
+    let preco = Math.max(0, Math.round((precoCalc - desconto) * 100) / 100);
+    const manual = parseNum(job.precoManual);
+    const precoEditado = manual > 0;
+    if (precoEditado) {
+      preco = Math.round(manual * 100) / 100;
+      if (cupom) desconto = Math.max(0, Math.round((precoCalc - preco) * 100) / 100);
+    }
+
+    const taxaValor = Math.round((preco * taxa + (preco > 0 ? taxaFixa : 0)) * 100) / 100;
     const lucro = preco - taxaValor - custo;
     const ganhoTotal = lucro + trab;
     const mercado = marketBenchmark(gramas, horas, qtd, preco);
     return {
-      itens, custo, preco, precoUnit: preco / qtd, taxaValor, taxaPct, taxaFixa, lucro, ganhoTotal,
-      margem: preco ? lucro / preco : 0, minimoAplicado, qtd, gramas, horas, mercado,
+      itens, custo, preco, precoCalc, precoEditado, desconto, cupom,
+      precoUnit: preco / qtd, taxaValor, taxaPct, taxaFixa, lucro, ganhoTotal,
+      margem: preco ? lucro / preco : 0, minimoAplicado: minimoAplicado && !precoEditado && !desconto,
+      qtd, gramas, horas, mercado,
     };
   }
 
-  const api = { DEFAULTS, CHANNELS, parseNum, fmtBRL, marketBenchmark, calcQuote };
+  const api = { DEFAULTS, CHANNELS, DEFAULT_COUPONS, parseNum, fmtBRL, findCoupon, marketBenchmark, calcQuote };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Calc = api;
 })(this);

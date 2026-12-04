@@ -1,13 +1,13 @@
 :root {
   --bg: #16130F; --card: #211D18; --card2: #2A251F; --line: #3A332B;
   --tx: #F4EEE6; --mut: #A89C8E; --acc: #F2A33A; --acc2: #FFC877; --ok: #6FDC95; --warn: #FFB25C;
-  --info: #7CC4FA; --zap: #1FAF5A; --r: 16px;
+  --err: #FF6B6B; --info: #7CC4FA; --zap: #1FAF5A; --r: 16px;
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; background: var(--bg); color: var(--tx); }
 body { min-height: 100vh; padding-bottom: 84px; font-size: 15px; -webkit-font-smoothing: antialiased; }
-input, button { font: inherit; color: inherit; }
+input, button, select { font: inherit; color: inherit; }
 .muted { color: var(--mut); font-size: 13px; }
 .pad { padding: 0 4px; }
 
@@ -25,11 +25,11 @@ main { max-width: 640px; margin: 0 auto; padding: 0 14px; }
 .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: 14px; margin: 12px 0; }
 .f { display: flex; flex-direction: column; gap: 5px; margin-bottom: 10px; min-width: 0; }
 .f label { font-size: 12px; color: var(--mut); }
-.f input:not([type=range]) {
+.f input:not([type=range]), .f select {
   background: var(--card2); border: 1px solid var(--line); border-radius: 11px; padding: 11px 12px; width: 100%;
   outline: none; transition: border-color .15s; font-variant-numeric: tabular-nums;
 }
-.f input:focus { border-color: var(--acc); }
+.f input:focus, .f select:focus { border-color: var(--acc); }
 .row2, .row3 { display: grid; gap: 10px; grid-template-columns: 1fr 1fr; }
 .row3 { grid-template-columns: 1fr 1fr 1fr; }
 .canais { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 2px; }
@@ -47,9 +47,31 @@ input[type=range] { width: 100%; accent-color: var(--acc); height: 28px; }
 .drop-ic { width: 44px; height: 44px; border-radius: 12px; background: var(--acc); color: #1A140C; display: grid; place-items: center; font-size: 22px; font-weight: 700; flex: none; }
 .drop-tx { display: flex; flex-direction: column; gap: 2px; }
 .drop-tx span { font-size: 12px; color: var(--mut); }
-.file-info { margin: 8px 2px 0; font-size: 13px; color: var(--ok); }
+.file-info { margin: 8px 2px 0; font-size: 13px; color: var(--ok); line-height: 1.4; }
 .file-info.err { color: var(--warn); }
 .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; vertical-align: -1px; margin: 0 3px; border: 1px solid #0006; }
+
+/* Foto / previa da peca */
+.foto-card { padding: 12px; }
+.foto-row { display: flex; gap: 12px; align-items: center; }
+.foto-thumb {
+  width: 72px; height: 72px; border-radius: 12px; background: var(--card2); border: 1px solid var(--line);
+  display: grid; place-items: center; overflow: hidden; flex: none; font-size: 11px; color: var(--mut); text-align: center;
+}
+.foto-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.foto-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.foto-info b { font-size: 14px; }
+.foto-btns { display: flex; gap: 8px; margin-top: 4px; flex-wrap: wrap; }
+
+/* Barra de cupons */
+.cupom-box { padding-top: 4px; border-top: 1px solid #ffffff0f; }
+.cupom-bar { display: flex; gap: 8px; }
+.cupom-bar input { flex: 1; text-transform: uppercase; letter-spacing: .5px; }
+.cupom-bar .btn { flex: none; padding: 0 16px; }
+.cupom-chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+.cupom-chips .chip { padding: 4px 10px; font-size: 11px; }
+.cupom-status { font-size: 12px; margin-top: 5px; color: var(--ok); }
+.cupom-status.err { color: var(--warn); }
 
 .result {
   background: radial-gradient(120% 140% at 0% 0%, #3A2A14 0%, #231C14 55%, #1E1A15 100%);
@@ -57,11 +79,25 @@ input[type=range] { width: 100%; accent-color: var(--acc); height: 28px; }
 }
 .res-top { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; }
 .res-lbl { font-size: 12px; color: var(--mut); text-transform: uppercase; letter-spacing: .6px; }
+.res-sub-risc { font-size: 14px; color: var(--mut); text-decoration: line-through; margin-top: 2px; font-variant-numeric: tabular-nums; }
 .res-preco { font-size: 38px; font-weight: 800; letter-spacing: -1px; color: var(--acc2); font-variant-numeric: tabular-nums; }
 .res-unit { font-size: 13px; color: var(--mut); }
 .res-lucro { text-align: right; }
 .res-l { font-size: 20px; font-weight: 700; color: var(--ok); font-variant-numeric: tabular-nums; }
+.res-l.neg { color: var(--err); }
 .res-ganho { font-size: 11px; color: var(--mut); margin-top: 2px; font-variant-numeric: tabular-nums; }
+
+.manual-row {
+  margin-top: 12px; padding-top: 10px; border-top: 1px solid #ffffff14;
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+}
+.manual-row label { font-size: 12px; color: var(--mut); }
+.manual-inp { display: flex; gap: 6px; align-items: center; }
+.manual-inp input {
+  width: 126px; background: #00000044; border: 1px solid #5A4325; border-radius: 10px;
+  padding: 7px 10px; font-size: 14px; font-weight: 700; color: var(--acc2); text-align: right; outline: none;
+}
+.manual-inp input:focus { border-color: var(--acc); }
 
 .mercado { margin-top: 12px; padding: 10px 12px; border-radius: 12px; background: #00000033; border: 1px solid #ffffff12; }
 .merc-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
@@ -84,12 +120,12 @@ input[type=range] { width: 100%; accent-color: var(--acc); height: 28px; }
 .acoes-1 { grid-template-columns: 1fr; margin: 0 0 20px; }
 .btn {
   border: 0; border-radius: 14px; padding: 14px 10px; background: var(--acc); color: #1A140C; font-weight: 700;
-  cursor: pointer; transition: transform .1s, filter .15s;
+  cursor: pointer; transition: transform .1s, filter .15s; text-align: center;
 }
 .btn:active { transform: scale(.97); }
 .btn.zap { background: var(--zap); color: #fff; }
 .btn.ghost { background: var(--card2); color: var(--tx); border: 1px solid var(--line); font-weight: 600; }
-.btn.sm { padding: 9px 10px; font-size: 13px; border-radius: 10px; }
+.btn.sm { padding: 8px 11px; font-size: 13px; border-radius: 10px; }
 
 .retorno .ret-num { margin: 6px 0 10px; font-variant-numeric: tabular-nums; }
 .retorno .ret-num b { font-size: 24px; color: var(--ok); }
@@ -115,6 +151,8 @@ fieldset { border: 1px solid var(--line); border-radius: var(--r); background: v
 legend { padding: 0 6px; color: var(--acc2); font-weight: 700; font-size: 14px; }
 .hint { font-size: 11px; color: var(--mut); margin-top: -2px; }
 .dica p { color: var(--mut); font-size: 13px; line-height: 1.5; margin: 6px 0 0; }
+.cupom-row { display: flex; justify-content: space-between; align-items: center; padding: 7px 0; border-bottom: 1px solid #ffffff0d; font-size: 14px; }
+.cupom-add { margin-top: 10px; }
 
 .tabs {
   position: fixed; left: 0; right: 0; bottom: 0; display: flex; background: #120F0Cf2; backdrop-filter: blur(10px);

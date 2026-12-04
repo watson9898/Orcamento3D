@@ -3,11 +3,17 @@
   'use strict';
   const KEY = 'orca3d.v1';
   function load() {
+    const defCoupons = root.Calc && root.Calc.DEFAULT_COUPONS ? root.Calc.DEFAULT_COUPONS.map(c => Object.assign({}, c)) : [];
     try {
       const d = JSON.parse(localStorage.getItem(KEY)) || {};
-      return { cfg: Object.assign({}, root.Calc.DEFAULTS, d.cfg || {}), hist: Array.isArray(d.hist) ? d.hist : [], seq: d.seq || 0 };
+      return {
+        cfg: Object.assign({}, root.Calc.DEFAULTS, d.cfg || {}),
+        hist: Array.isArray(d.hist) ? d.hist : [],
+        cupons: Array.isArray(d.cupons) ? d.cupons : defCoupons,
+        seq: d.seq || 0,
+      };
     } catch (e) {
-      return { cfg: Object.assign({}, root.Calc.DEFAULTS), hist: [], seq: 0 };
+      return { cfg: Object.assign({}, root.Calc.DEFAULTS), hist: [], cupons: defCoupons, seq: 0 };
     }
   }
   function save(db) { localStorage.setItem(KEY, JSON.stringify(db)); }

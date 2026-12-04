@@ -1,17 +1,20 @@
 // Telas do Orca3D
 (function () {
   'use strict';
-  const { calcQuote, parseNum, fmtBRL, DEFAULTS, CHANNELS } = window.Calc;
+  const { calcQuote, parseNum, fmtBRL, findCoupon, DEFAULTS, CHANNELS, DEFAULT_COUPONS } = window.Calc;
   const $ = id => document.getElementById(id);
   let db = window.Store.load();
   let lastFile = null;      // info do ultimo arquivo lido
+  let previewUrl = null;    // dataURL da foto da peca ou previa 3D
   let editId = null;        // orcamento do historico sendo reaberto
   let filtro = 'todos';
   let canal = 'direto';
+  let activeCoupon = null;  // objeto { codigo, tipo, valor }
 
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const fmtH = h => { const t = Math.round(h * 60); return Math.floor(t / 60) + 'h ' + String(t % 60).padStart(2, '0') + 'min'; };
   const num = v => String(Math.round(v * 100) / 100).replace('.', ',');
+  const slug = s => String(s || 'orcamento').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-zA-Z0-9]+/g, '_').replace(/^_|_$/g, '').slice(0, 32) || 'orcamento';
 
   function toast(msg) {
     const t = $('toast'); t.textContent = msg; t.classList.add('on');
@@ -23,7 +26,7 @@
     document.querySelectorAll('.tab').forEach(s => s.classList.toggle('on', s.id === 'tab-' + t));
     document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
     if (t === 'hist') renderHist();
-    if (t === 'cfg') renderCfg();
+    if (t === 'cfg') { renderCfg(); renderCfgCupons(); }
     window.scrollTo(0, 0);
   }
   document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => showTab(b.dataset.t));
@@ -31,6 +34,43 @@
     if (!$('tab-novo').classList.contains('on')) { showTab('novo'); return true; }
     return false;
   };
+
+  // ---------- foto / previa da peca ----------
+  function setPreview(dataUrl, label) {
+    previewUrl = dataUrl || null;
+    if (previewUrl) {
+      $('fotoThumb').innerHTML = `<img src="${previewUrl}" alt="Prévia">`;
+      $('fotoTx').textContent = label || 'Imagem pronta para aparecer no PDF do cliente';
+      $('btnRemFoto').hidden = false;
+    } else {
+      $('fotoThumb').innerHTML = '<span>Sem foto</span>';
+      $('fotoTx').textContent = 'Automática ao anexar .STL/.3MF ou escolha uma foto sua';
+      $('btnRemFoto').hidden = true;
+    }
+  }
+  $('fotoInput').addEventListener('change', e => {
+    const f = e.target.files[0]; e.target.value = '';
+    if (!f) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      // redimensiona para manter leve no historico e PDF
+      const img = new Image();
+      img.onload = () => {
+        const MAX = 900;
+        let w = img.width, h = img.height;
+        if (w > MAX || h > MAX) {
+          if (w > h) { h = Math.round(h * MAX / w); w = MAX; }
+          else { w = Math.round(w * MAX / h); h = MAX; }
+        }
+        const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+        cv.getContext('2d').drawImage(img, 0, 0, w, h);
+        setPreview(cv.toDataURL('image/jpeg', 0.88), 'Foto selecionada: ' + f.name);
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(f);
+  });
+  $('btnRemFoto').onclick = () => setPreview(null);
 
   // ---------- canais ----------
   function setCanal(ch) {
@@ -40,16 +80,65 @@
   }
   document.querySelectorAll('#canais .chip').forEach(b => b.onclick = () => setCanal(b.dataset.ch));
 
+  // ---------- cupons ----------
+  function renderCouponChips() {
+    $('cupomChips').innerHTML = (db.cupons || []).map(c => {
+      const desc = c.tipo === 'fixo' ? fmtBRL(c.valor) : c.valor + '%';
+      const on = activeCoupon && activeCoupon.codigo.toUpperCase() === c.codigo.toUpperCase();
+      return `<button type="button" class="chip ${on ? 'on' : ''}" data-cp="${esc(c.codigo)}">${esc(c.codigo)} (-${desc})</button>`;
+    }).join('');
+  }
+  function applyCouponCode(raw, silent) {
+    const code = String(raw || '').trim().toUpperCase();
+    if (!code) {
+      activeCoupon = null;
+      $('cupomInput').value = '';
+      $('cupomStatus').hidden = true;
+      renderCouponChips(); update();
+      return;
+    }
+    const found = findCoupon(code, db.cupons);
+    if (!found) {
+      activeCoupon = null;
+      $('cupomStatus').hidden = false;
+      $('cupomStatus').className = 'cupom-status err';
+      $('cupomStatus').textContent = 'Cupom "' + code + '" não encontrado. Cadastre novos cupons em Ajustes.';
+      renderCouponChips(); update();
+      return;
+    }
+    activeCoupon = found;
+    $('cupomInput').value = found.codigo;
+    const desc = found.tipo === 'fixo' ? fmtBRL(found.valor) : found.valor + '%';
+    $('cupomStatus').hidden = false;
+    $('cupomStatus').className = 'cupom-status';
+    $('cupomStatus').textContent = `✓ Cupom ${found.codigo} ativo (-${desc} no valor para o cliente)`;
+    renderCouponChips(); update();
+    if (!silent) toast('Cupom ' + found.codigo + ' aplicado!');
+  }
+  $('btnCupom').onclick = () => applyCouponCode($('cupomInput').value);
+  $('cupomInput').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); applyCouponCode($('cupomInput').value); } });
+  $('cupomChips').onclick = e => {
+    const b = e.target.closest('button[data-cp]'); if (!b) return;
+    if (activeCoupon && activeCoupon.codigo.toUpperCase() === b.dataset.cp.toUpperCase()) applyCouponCode('');
+    else applyCouponCode(b.dataset.cp);
+  };
+
   // ---------- orcamento ----------
-  const campos = ['cliente', 'fone', 'peca', 'gramas', 'hh', 'mm', 'qtd', 'trab', 'extras', 'material', 'prazo'];
+  const campos = ['cliente', 'fone', 'peca', 'gramas', 'hh', 'mm', 'qtd', 'trab', 'extras', 'prazo', 'pix', 'precoManual'];
   function readJob() {
     const v = id => $(id).value;
     return {
-      cliente: v('cliente').trim(), fone: v('fone').trim(), peca: v('peca').trim(), material: v('material').trim() || 'PLA',
-      prazo: Math.round(parseNum(v('prazo'))), gramas: parseNum(v('gramas')),
-      horas: parseNum(v('hh')) + parseNum(v('mm')) / 60, qtd: Math.max(1, Math.round(parseNum(v('qtd')) || 1)),
-      horasTrabalho: parseNum(v('trab')) / 60, extras: parseNum(v('extras')), lucroPct: Number($('lucro').value),
+      cliente: v('cliente').trim(), fone: v('fone').trim(), peca: v('peca').trim(),
+      prazo: Math.round(parseNum(v('prazo'))), pix: v('pix').trim(),
+      gramas: parseNum(v('gramas')),
+      horas: parseNum(v('hh')) + parseNum(v('mm')) / 60,
+      qtd: Math.max(1, Math.round(parseNum(v('qtd')) || 1)),
+      horasTrabalho: parseNum(v('trab')) / 60, extras: parseNum(v('extras')),
+      lucroPct: Number($('lucro').value),
       canal,
+      cupom: activeCoupon ? activeCoupon.codigo : '',
+      cupomObj: activeCoupon,
+      precoManual: parseNum(v('precoManual')),
     };
   }
   function current() {
@@ -60,15 +149,27 @@
     const { job, q } = current();
     $('lucroTx').textContent = job.lucroPct + '%';
     $('margemTx').textContent = job.lucroPct ? '(margem de ' + Math.round(job.lucroPct / (100 + job.lucroPct) * 100) + '% do preço)' : '';
-    const ok = job.gramas > 0 && job.horas > 0;
+    const ok = (job.gramas > 0 && job.horas > 0) || job.precoManual > 0;
+
+    if (ok && q.desconto > 0 && q.precoCalc > q.preco) {
+      $('rSub').hidden = false;
+      $('rSub').textContent = fmtBRL(q.precoCalc) + (q.cupom ? '  ·  cupom ' + q.cupom.codigo + ' (-' + fmtBRL(q.desconto) + ')' : '');
+    } else {
+      $('rSub').hidden = true;
+    }
+
     $('rPreco').textContent = ok ? fmtBRL(q.preco) : '—';
     const unitParts = [];
-    if (ok && q.qtd > 1) unitParts.push(fmtBRL(q.precoUnit) + ' cada · ' + q.qtd + ' peças');
+    if (ok && q.qtd > 1) unitParts.push(fmtBRL(q.precoUnit) + ' cada · ' + q.qtd + ' un.');
     if (ok && canal !== 'direto' && CHANNELS[canal]) unitParts.push(CHANNELS[canal].nome);
+    if (ok && q.precoEditado) unitParts.push('preço definido por você');
     $('rUnit').textContent = unitParts.join(' · ');
+
     $('rLucro').textContent = ok ? fmtBRL(q.lucro) : '—';
+    $('rLucro').className = 'res-l' + (ok && q.lucro < 0 ? ' neg' : '');
     $('rGanho').textContent = ok && job.horasTrabalho > 0 ? 'total no bolso: ' + fmtBRL(q.ganhoTotal) : '';
     $('rCusto').textContent = fmtBRL(q.custo);
+    $('btnResetPreco').hidden = !q.precoEditado;
 
     const itens = q.itens.filter(i => i.valor > 0.004);
     if (q.taxaValor > 0.004) {
@@ -76,7 +177,7 @@
       itens.push({ nome: descTaxa, valor: q.taxaValor });
     }
     $('rItens').innerHTML = itens.map(i => `<div class="it"><span>${esc(i.nome)}</span><span>${fmtBRL(i.valor)}</span></div>`).join('') ||
-      '<div class="it"><span>Preencha peso e tempo</span><span></span></div>';
+      '<div class="it"><span>Preencha peso e tempo ou anexe o .STL</span><span></span></div>';
 
     if (ok && q.mercado) {
       $('rMercado').hidden = false;
@@ -89,48 +190,65 @@
     }
 
     const av = [];
-    if (!job.gramas || !job.horas) av.push('Preencha o peso e o tempo de impressão (ou anexe o arquivo).');
+    if (!ok) av.push('Anexe o arquivo .STL / .3MF ou preencha peso e tempo.');
+    else if (q.lucro < 0) av.push('Atenção: com esse preço/desconto você está vendendo abaixo do custo!');
     else if (q.minimoAplicado) av.push('Pedido mínimo aplicado: ' + fmtBRL(db.cfg.minimo) + '. Ajuste em Ajustes.');
     $('rAviso').hidden = !av.length; $('rAviso').textContent = av.join(' ');
   }
   campos.forEach(id => $(id).addEventListener('input', update));
   $('lucro').addEventListener('input', update);
+  $('btnResetPreco').onclick = () => { $('precoManual').value = ''; update(); };
 
   $('arquivo').addEventListener('change', async e => {
     const f = e.target.files[0]; e.target.value = '';
     if (!f) return;
-    const box = $('fileInfo'); box.hidden = false; box.className = 'file-info'; box.textContent = 'Lendo ' + f.name + '…';
+    const box = $('fileInfo'); box.hidden = false; box.className = 'file-info'; box.textContent = 'Analisando ' + f.name + '…';
     try {
       const r = await window.Parse.readPrintFile(f.name, await f.arrayBuffer());
       lastFile = { nome: f.name, ...r };
       $('gramas').value = num(r.gramas);
       const t = Math.round(r.horas * 60);
       $('hh').value = Math.floor(t / 60); $('mm').value = t % 60;
-      if (!$('peca').value) $('peca').value = f.name.replace(/\.gcode\.3mf$|\.3mf$|\.gcode$/i, '').replace(/[_-]+/g, ' ');
-      if (r.filamentos && r.filamentos[0] && r.filamentos[0].tipo) $('material').value = [...new Set(r.filamentos.map(x => x.tipo))].join(' + ');
-      const cores = (r.filamentos || []).map(x => x.cor ? `<span class="dot" style="background:${esc(x.cor)}"></span>` : '').join('');
-      box.innerHTML = `✓ ${esc(f.name)}<br>${num(r.gramas)} g · ${fmtH(r.horas)} · ${r.placas} placa${r.placas > 1 ? 's' : ''} ${cores}`;
+      if (!$('peca').value) $('peca').value = f.name.replace(/\.gcode\.3mf$|\.3mf$|\.gcode$|\.stl$/i, '').replace(/[_-]+/g, ' ');
+      if (r.previewDataUrl) {
+        setPreview(r.previewDataUrl, r.origem === 'stl' ? 'Prévia 3D gerada do STL (você pode trocar por uma foto)' : 'Imagem extraída do arquivo 3MF');
+      }
+      if (r.origem === 'stl') {
+        const d = r.dim;
+        box.innerHTML = `✓ ${esc(f.name)} (STL)<br>${num(r.gramas)} g · ${fmtH(r.horas)} estimados · ${d.x} × ${d.y} × ${d.z} mm`;
+      } else {
+        const cores = (r.filamentos || []).map(x => x.cor ? `<span class="dot" style="background:${esc(x.cor)}"></span>` : '').join('');
+        box.innerHTML = `✓ ${esc(f.name)}<br>${num(r.gramas)} g · ${fmtH(r.horas)} · ${r.placas} placa${r.placas > 1 ? 's' : ''} ${cores}`;
+      }
       update();
     } catch (err) {
       box.className = 'file-info err'; box.textContent = err.message;
     }
   });
 
+  // Texto simples para o cliente (sem detalhes tecnicos de producao)
   function textoCliente(job, q) {
     const c = db.cfg, L = [];
     if (job.cliente) L.push('Olá, ' + job.cliente + '! Segue seu orçamento:');
-    L.push('*Orçamento' + (c.nomeNegocio ? ' — ' + c.nomeNegocio : ' de Impressão 3D') + '*');
-    L.push('Peça: ' + (job.peca || 'Impressão 3D'));
-    L.push('Material: ' + job.material);
+    L.push('*' + (c.nomeNegocio ? 'Orçamento — ' + c.nomeNegocio : 'Orçamento') + '*');
+    L.push('Produto: ' + (job.peca || 'Peça personalizada'));
     if (q.qtd > 1) L.push('Quantidade: ' + q.qtd + ' un. (' + fmtBRL(q.precoUnit) + ' cada)');
-    L.push('*Valor total: ' + fmtBRL(q.preco) + '*');
-    if (job.prazo) L.push('Prazo de produção: ' + job.prazo + (job.prazo > 1 ? ' dias úteis' : ' dia útil'));
-    if (c.chavePix) L.push('Pix: ' + c.chavePix);
+    if (q.desconto > 0 && q.precoCalc > q.preco) {
+      L.push('Subtotal: ' + fmtBRL(q.precoCalc));
+      L.push('Desconto' + (q.cupom ? ' (cupom ' + q.cupom.codigo + ')' : '') + ': -' + fmtBRL(q.desconto));
+    }
+    L.push('*Valor final: ' + fmtBRL(q.preco) + '*');
+    if (job.prazo) L.push('Prazo estimado: ' + job.prazo + (job.prazo > 1 ? ' dias úteis' : ' dia útil'));
+    if (job.pix) L.push('Chave Pix: ' + job.pix);
     L.push('Orçamento válido por ' + c.validadeDias + ' dias.');
     return L.join('\n');
   }
+
   function validar(job) {
-    if (!job.gramas || !job.horas) { toast('Preencha o peso e o tempo primeiro'); return false; }
+    if ((!job.gramas || !job.horas) && !job.precoManual) {
+      toast('Anexe o .STL ou preencha peso e tempo primeiro');
+      return false;
+    }
     return true;
   }
 
@@ -161,62 +279,162 @@
     }
   };
 
-  function desenharImagem(job, q) {
-    const W = 1080, H = 1350, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  function loadImg(src) {
+    return new Promise(res => {
+      if (!src) return res(null);
+      const im = new Image();
+      im.onload = () => res(im);
+      im.onerror = () => res(null);
+      im.src = src;
+    });
+  }
+
+  // Desenha folha A4 limpa e profissional para o cliente (sem detalhes tecnicos)
+  async function desenharPdfCanvas(job, q) {
+    const W = 1240, H = 1754; // A4 @ 150 DPI
+    const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
     const x = cv.getContext('2d'), c = db.cfg;
-    const g = x.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#2B2014'); g.addColorStop(1, '#14110D');
-    x.fillStyle = g; x.fillRect(0, 0, W, H);
-    x.fillStyle = '#F2A33A'; x.fillRect(0, 0, W, 14);
     const font = (w, s) => w + ' ' + s + 'px system-ui, -apple-system, Segoe UI, Roboto, sans-serif';
-    x.fillStyle = '#A89C8E'; x.font = font(600, 32); x.fillText('ORÇAMENTO DE IMPRESSÃO 3D', 80, 120);
-    x.fillStyle = '#F4EEE6'; x.font = font(800, 62); x.fillText(c.nomeNegocio || 'Orça3D', 80, 200);
-    x.fillStyle = '#A89C8E'; x.font = font(400, 28); x.fillText(new Date().toLocaleDateString('pt-BR'), 80, 250);
-    x.fillStyle = '#3A332B'; x.fillRect(80, 290, W - 160, 2);
 
-    let y = 370;
-    const linha = (k, v) => {
-      x.fillStyle = '#A89C8E'; x.font = font(400, 30); x.fillText(k, 80, y);
-      x.fillStyle = '#F4EEE6'; x.font = font(600, 38);
-      let t = String(v); while (x.measureText(t).width > W - 160 && t.length > 4) t = t.slice(0, -2) + '…';
-      x.fillText(t, 80, y + 48); y += 116;
+    // Fundo branco limpo
+    x.fillStyle = '#FFFFFF'; x.fillRect(0, 0, W, H);
+
+    // Cabecalho escuro com detalhe ambar
+    x.fillStyle = '#1E1914'; x.fillRect(0, 0, W, 230);
+    x.fillStyle = '#F2A33A'; x.fillRect(0, 220, W, 10);
+
+    x.fillStyle = '#FFC877'; x.font = font(700, 26); x.fillText('ORÇAMENTO', 84, 88);
+    x.fillStyle = '#FFFFFF'; x.font = font(800, 56);
+    x.fillText(c.nomeNegocio || 'Impressão 3D', 84, 156);
+
+    x.fillStyle = '#C9BFB3'; x.font = font(400, 26);
+    const dt = 'Emitido em ' + new Date().toLocaleDateString('pt-BR');
+    x.textAlign = 'right'; x.fillText(dt, W - 84, 152); x.textAlign = 'left';
+
+    let y = 300;
+    const drawField = (label, val) => {
+      x.fillStyle = '#7A7167'; x.font = font(600, 24); x.fillText(label.toUpperCase(), 84, y);
+      x.fillStyle = '#1E1914'; x.font = font(700, 38);
+      let t = String(val); while (x.measureText(t).width > W - 168 && t.length > 4) t = t.slice(0, -2) + '…';
+      x.fillText(t, 84, y + 46);
+      y += 104;
     };
-    if (job.cliente) linha('Cliente', job.cliente);
-    linha('Peça', job.peca || 'Impressão 3D');
-    linha('Material', job.material + (q.qtd > 1 ? '  ·  ' + q.qtd + ' unidades' : ''));
-    if (job.prazo) linha('Prazo de produção', job.prazo + (job.prazo > 1 ? ' dias úteis' : ' dia útil'));
 
-    x.fillStyle = '#2E2418'; x.beginPath(); x.roundRect(60, H - 410, W - 120, 255, 36); x.fill();
-    x.strokeStyle = '#5A4325'; x.lineWidth = 2; x.stroke();
-    x.fillStyle = '#A89C8E'; x.font = font(600, 30); x.fillText('VALOR TOTAL', 110, H - 335);
-    x.fillStyle = '#FFC877'; x.font = font(900, 108); x.fillText(fmtBRL(q.preco), 110, H - 220);
-    if (q.qtd > 1) { x.fillStyle = '#A89C8E'; x.font = font(400, 30); x.fillText(fmtBRL(q.precoUnit) + ' cada', 110, H - 178); }
-    x.fillStyle = '#A89C8E'; x.font = font(400, 26);
-    const rodape = 'Válido por ' + c.validadeDias + ' dias' + (c.chavePix ? '  ·  Pix: ' + c.chavePix : '');
-    let r = rodape; while (x.measureText(r).width > W - 160 && r.length > 4) r = r.slice(0, -2) + '…';
-    x.fillText(r, 80, H - 80);
+    if (job.cliente) drawField('Cliente', job.cliente);
+    drawField('Produto', job.peca || 'Peça personalizada');
+
+    // Imagem da peca (quando houver)
+    const img = await loadImg(previewUrl);
+    if (img) {
+      const boxX = 84, boxY = y, boxW = W - 168, boxH = 500;
+      x.fillStyle = '#F7F4F0';
+      x.beginPath(); x.roundRect(boxX, boxY, boxW, boxH, 24); x.fill();
+      x.strokeStyle = '#E6DFD6'; x.lineWidth = 2; x.stroke();
+
+      const pad = 24;
+      const maxW = boxW - pad * 2, maxH = boxH - pad * 2;
+      const ratio = Math.min(maxW / img.width, maxH / img.height);
+      const dw = img.width * ratio, dh = img.height * ratio;
+      const dx = boxX + (boxW - dw) / 2, dy = boxY + (boxH - dh) / 2;
+      x.save();
+      x.beginPath(); x.roundRect(dx, dy, dw, dh, 14); x.clip();
+      x.drawImage(img, dx, dy, dw, dh);
+      x.restore();
+
+      y += boxH + 46;
+    }
+
+    // Linha de detalhes simples (Quantidade e Prazo)
+    const meta = [];
+    if (q.qtd > 1) meta.push(['Quantidade', q.qtd + ' unidades']);
+    if (job.prazo) meta.push(['Prazo estimado', job.prazo + (job.prazo > 1 ? ' dias úteis' : ' dia útil')]);
+    if (meta.length) {
+      let mx = 84;
+      meta.forEach(([k, v]) => {
+        x.fillStyle = '#7A7167'; x.font = font(600, 24); x.fillText(k.toUpperCase(), mx, y);
+        x.fillStyle = '#1E1914'; x.font = font(700, 34); x.fillText(v, mx, y + 44);
+        mx += 480;
+      });
+      y += 108;
+    }
+
+    // Card de Valor Final (posicionado confortavelmente)
+    const cardY = Math.max(y + 10, H - 560);
+    const hasDisc = q.desconto > 0 && q.precoCalc > q.preco;
+    const cardH = hasDisc ? 295 : 225;
+    x.fillStyle = '#FAF6F0';
+    x.beginPath(); x.roundRect(84, cardY, W - 168, cardH, 26); x.fill();
+    x.strokeStyle = '#E8C592'; x.lineWidth = 3; x.stroke();
+
+    let vy = cardY + 56;
+    if (hasDisc) {
+      x.fillStyle = '#7A7167'; x.font = font(500, 28);
+      x.fillText('Subtotal', 132, vy);
+      x.textAlign = 'right'; x.fillText(fmtBRL(q.precoCalc), W - 132, vy); x.textAlign = 'left';
+      vy += 46;
+      x.fillStyle = '#1B8A4B'; x.font = font(700, 28);
+      x.fillText('Desconto' + (q.cupom ? ' (Cupom ' + q.cupom.codigo + ')' : ''), 132, vy);
+      x.textAlign = 'right'; x.fillText('-' + fmtBRL(q.desconto), W - 132, vy); x.textAlign = 'left';
+      vy += 28;
+      x.fillStyle = '#E6DFD6'; x.fillRect(132, vy, W - 264, 2);
+      vy += 52;
+    }
+
+    x.fillStyle = '#7A7167'; x.font = font(700, 26); x.fillText('VALOR FINAL', 132, vy);
+    x.fillStyle = '#1E1914'; x.font = font(900, 84); x.fillText(fmtBRL(q.preco), 132, vy + 92);
+    if (q.qtd > 1) {
+      x.fillStyle = '#7A7167'; x.font = font(500, 28);
+      x.textAlign = 'right'; x.fillText(fmtBRL(q.precoUnit) + ' por unidade', W - 132, vy + 82); x.textAlign = 'left';
+    }
+
+    // Bloco Chave Pix (quando preenchida)
+    if (job.pix) {
+      const pixY = cardY + cardH + 34;
+      x.fillStyle = '#F2FBF5';
+      x.beginPath(); x.roundRect(84, pixY, W - 168, 108, 20); x.fill();
+      x.strokeStyle = '#B8E4C8'; x.lineWidth = 2; x.stroke();
+      x.fillStyle = '#1B8A4B'; x.font = font(700, 24); x.fillText('PAGAMENTO VIA PIX', 124, pixY + 42);
+      x.fillStyle = '#1E1914'; x.font = font(700, 32);
+      let pk = job.pix; while (x.measureText(pk).width > W - 248 && pk.length > 6) pk = pk.slice(0, -2) + '…';
+      x.fillText(pk, 124, pixY + 84);
+    }
+
+    // Rodape
+    x.fillStyle = '#8C8379'; x.font = font(400, 24);
+    x.fillText('Orçamento válido por ' + c.validadeDias + ' dias.', 84, H - 70);
     return cv;
   }
 
-  $('btnImg').onclick = async () => {
+  $('btnPdf').onclick = async () => {
     const { job, q } = current();
     if (!validar(job)) return;
-    const cv = desenharImagem(job, q), texto = textoCliente(job, q);
+    toast('Gerando PDF…');
+    const cv = await desenharPdfCanvas(job, q);
+    const fname = 'Orcamento_' + slug(job.peca || job.cliente || '3D') + '.pdf';
+    const texto = textoCliente(job, q);
     salvar(true);
-    if (window.Android && Android.shareImage) { Android.shareImage(cv.toDataURL('image/png').split(',')[1], texto); return; }
-    const blob = await new Promise(r => cv.toBlob(r, 'image/png'));
-    const file = new File([blob], 'orcamento.png', { type: 'image/png' });
-    if (navigator.canShare && navigator.canShare({ files: [file] })) {
-      try { await navigator.share({ files: [file], text: texto }); } catch (e) { /* cancelado */ }
-    } else {
-      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'orcamento.png'; a.click();
-      toast('Imagem baixada');
+
+    if (window.Android && Android.sharePdf) {
+      Android.sharePdf(window.PdfGen.canvasToPdfBase64(cv, 0.92), fname, texto);
+      return;
     }
+    const blob = window.PdfGen.canvasToPdfBlob(cv, 0.92);
+    const file = new File([blob], fname, { type: 'application/pdf' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file], text: texto }); return; } catch (e) { /* cancelado */ }
+    }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = fname; a.click();
+    toast('PDF baixado: ' + fname);
   };
 
   function salvar(silencioso) {
     const { job, q } = current();
     if (!validar(job)) return;
-    const reg = { job, preco: q.preco, custo: q.custo, lucro: q.lucro, data: Date.now(), status: 'pendente', arquivo: lastFile && lastFile.nome };
+    const reg = {
+      job: Object.assign({}, job, { cupomObj: null }),
+      preco: q.preco, custo: q.custo, lucro: q.lucro, data: Date.now(), status: 'pendente',
+      arquivo: lastFile && lastFile.nome,
+    };
     const old = editId && db.hist.find(h => h.id === editId);
     if (old) Object.assign(old, reg, { status: old.status, data: old.data });
     else { reg.id = ++db.seq; db.hist.unshift(reg); editId = reg.id; }
@@ -227,19 +445,26 @@
   $('btnLimpar').onclick = () => limpar();
   function limpar() {
     campos.forEach(id => $(id).value = '');
-    $('qtd').value = 1; $('material').value = 'PLA'; $('prazo').value = 3;
+    $('qtd').value = 1; $('prazo').value = 3;
     $('trab').value = db.cfg.preparoMin || '';
+    $('pix').value = db.cfg.chavePix || '';
     $('lucro').value = db.cfg.lucroPct;
     $('fileInfo').hidden = true; lastFile = null; editId = null;
+    setPreview(null);
+    applyCouponCode('', true);
     setCanal('direto');
   }
   function abrir(h) {
     const j = h.job, t = Math.round(j.horas * 60);
-    Object.assign($('cliente'), { value: j.cliente }); $('fone').value = j.fone || ''; $('peca').value = j.peca;
-    $('gramas').value = num(j.gramas); $('hh').value = Math.floor(t / 60); $('mm').value = t % 60; $('qtd').value = j.qtd;
-    $('trab').value = Math.round(j.horasTrabalho * 60) || ''; $('extras').value = j.extras ? num(j.extras) : '';
-    $('material').value = j.material; $('prazo').value = j.prazo || ''; $('lucro').value = j.lucroPct;
+    Object.assign($('cliente'), { value: j.cliente || '' }); $('fone').value = j.fone || ''; $('peca').value = j.peca || '';
+    $('gramas').value = j.gramas ? num(j.gramas) : ''; $('hh').value = Math.floor(t / 60) || ''; $('mm').value = t % 60 || '';
+    $('qtd').value = j.qtd || 1;
+    $('trab').value = Math.round((j.horasTrabalho || 0) * 60) || ''; $('extras').value = j.extras ? num(j.extras) : '';
+    $('prazo').value = j.prazo || ''; $('pix').value = j.pix || db.cfg.chavePix || '';
+    $('precoManual').value = j.precoManual ? num(j.precoManual) : '';
+    $('lucro').value = j.lucroPct != null ? j.lucroPct : db.cfg.lucroPct;
     $('fileInfo').hidden = true; editId = h.id;
+    applyCouponCode(j.cupom || '', true);
     setCanal(j.canal || 'direto');
     showTab('novo');
   }
@@ -263,8 +488,8 @@
     $('histLista').innerHTML = lista.length ? lista.map(h => `
       <div class="h-item" data-id="${h.id}">
         <div class="h-top">
-          <div><div class="h-tit">${esc(h.job.peca || 'Impressão 3D')}<span class="tag ${h.status === 'vendido' ? 'v' : ''}">${h.status}</span></div>
-            <div class="h-sub">${esc(h.job.cliente || 'Sem cliente')} · ${new Date(h.data).toLocaleDateString('pt-BR')} · ${num(h.job.gramas)} g · ${fmtH(h.job.horas)}</div></div>
+          <div><div class="h-tit">${esc(h.job.peca || 'Peça 3D')}<span class="tag ${h.status === 'vendido' ? 'v' : ''}">${h.status}</span></div>
+            <div class="h-sub">${esc(h.job.cliente || 'Sem cliente')} · ${new Date(h.data).toLocaleDateString('pt-BR')}${h.job.cupom ? ' · cupom ' + esc(h.job.cupom) : ''}</div></div>
           <div><div class="h-preco">${fmtBRL(h.preco)}</div><div class="h-luc">lucro ${fmtBRL(h.lucro)}</div></div>
         </div>
         <div class="h-acts">
@@ -292,8 +517,8 @@
   // ---------- ajustes ----------
   const CFG = [
     ['Seu negócio', [
-      ['nomeNegocio', 'Nome que aparece no orçamento', 'text', 'Ex.: Ateliê 3D'],
-      ['chavePix', 'Chave Pix (opcional)', 'text', 'Aparece no texto e na imagem do orçamento'],
+      ['nomeNegocio', 'Nome que aparece no PDF e WhatsApp', 'text', 'Ex.: Ateliê 3D'],
+      ['chavePix', 'Chave Pix padrão (preenche automático no orçamento)', 'text', 'CPF, e-mail, celular ou aleatória'],
       ['validadeDias', 'Validade do orçamento (dias)'],
     ]],
     ['Filamento', [['filPreco', 'Quanto pagou no lote (R$)'], ['filRolos', 'Quantos rolos'], ['filGramasRolo', 'Gramas por rolo']]],
@@ -321,20 +546,50 @@
       <input id="c_${k}" data-k="${k}" ${type === 'text' ? `placeholder="${hint || ''}"` : 'inputmode="decimal"'} value="${esc(type === 'text' ? db.cfg[k] : num(db.cfg[k]))}">
       ${hint && type !== 'text' ? `<div class="hint">${hint}</div>` : ''}</div>`).join('')}</fieldset>`).join('');
   }
+  function renderCfgCupons() {
+    $('cfgCuponsLista').innerHTML = (db.cupons || []).length ? db.cupons.map((c, i) => `
+      <div class="cupom-row">
+        <span><b>${esc(c.codigo)}</b> — ${c.tipo === 'fixo' ? fmtBRL(c.valor) + ' de desconto' : c.valor + '% de desconto'}</span>
+        <button type="button" class="btn sm ghost" data-delcp="${i}">Apagar</button>
+      </div>`).join('') : '<div class="muted" style="padding:6px 0">Nenhum cupom cadastrado.</div>';
+  }
+  $('cfgCuponsLista').onclick = e => {
+    const b = e.target.closest('button[data-delcp]'); if (!b) return;
+    const removed = db.cupons.splice(Number(b.dataset.delcp), 1)[0];
+    if (activeCoupon && removed && activeCoupon.codigo === removed.codigo) applyCouponCode('', true);
+    window.Store.save(db); renderCfgCupons(); renderCouponChips();
+  };
+  $('btnAddCupom').onclick = () => {
+    const cod = $('ncCod').value.trim().toUpperCase().replace(/\s+/g, '');
+    const tipo = $('ncTipo').value;
+    const val = parseNum($('ncVal').value);
+    if (!cod || !val) { toast('Preencha o código e o valor do cupom'); return; }
+    db.cupons = (db.cupons || []).filter(c => c.codigo.toUpperCase() !== cod);
+    db.cupons.push({ codigo: cod, tipo, valor: val });
+    $('ncCod').value = ''; $('ncVal').value = '';
+    window.Store.save(db); renderCfgCupons(); renderCouponChips();
+    toast('Cupom ' + cod + ' adicionado!');
+  };
+
   $('cfgForm').addEventListener('input', e => {
     const k = e.target.dataset.k; if (!k) return;
     db.cfg[k] = TEXT_KEYS.has(k) ? e.target.value : parseNum(e.target.value);
     if (k === 'lucroPct') $('lucro').value = db.cfg.lucroPct;
+    if (k === 'chavePix' && !$('pix').value) $('pix').value = db.cfg.chavePix;
     window.Store.save(db); update();
   });
   $('btnPadrao').onclick = () => {
     db.cfg = Object.assign({}, DEFAULTS, { nomeNegocio: db.cfg.nomeNegocio, chavePix: db.cfg.chavePix });
-    window.Store.save(db); renderCfg(); $('lucro').value = db.cfg.lucroPct; $('trab').value = db.cfg.preparoMin || '';
+    db.cupons = DEFAULT_COUPONS.map(c => Object.assign({}, c));
+    window.Store.save(db); renderCfg(); renderCfgCupons(); renderCouponChips();
+    $('lucro').value = db.cfg.lucroPct; $('trab').value = db.cfg.preparoMin || '';
     update(); toast('Valores padrão restaurados');
   };
 
   $('lucro').value = db.cfg.lucroPct;
   $('trab').value = db.cfg.preparoMin || '';
+  $('pix').value = db.cfg.chavePix || '';
+  renderCouponChips();
   update();
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
 })();

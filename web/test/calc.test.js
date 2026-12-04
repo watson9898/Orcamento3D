@@ -60,5 +60,21 @@ assert.strictEqual(mComp.status, 'competitivo');
 const mAlto = marketBenchmark(100, 5, 1, 180);
 assert.strictEqual(mAlto.status, 'alto');
 
+// cupom percentual (-10%) e preco final editavel
+const { findCoupon } = require('../calc.js');
+const cp = findCoupon('bemvindo10');
+assert.strictEqual(cp.valor, 10);
+q = calcQuote({ gramas: 100, horas: 5, horasTrabalho: 0.25, extras: 0, qtd: 1, canal: 'direto', cupomObj: cp }, DEFAULTS);
+assert.strictEqual(q.precoCalc, 35.5);
+near(q.desconto, 3.55, 'desconto 10%');
+near(q.preco, 31.95, 'preco com cupom');
+
+// preco manual sobrescreve o final e recalcula lucro
+q = calcQuote({ gramas: 100, horas: 5, horasTrabalho: 0.25, extras: 0, qtd: 1, canal: 'direto', precoManual: 50 }, DEFAULTS);
+assert.strictEqual(q.preco, 50);
+assert.strictEqual(q.precoEditado, true);
+assert.ok(q.lucro > 30, 'lucro recalculado com preco manual');
+
 assert.strictEqual(fmtBRL(1234.5), 'R$ 1.234,50');
+assert.strictEqual(fmtBRL(-12.5), '-R$ 12,50');
 console.log('ok');

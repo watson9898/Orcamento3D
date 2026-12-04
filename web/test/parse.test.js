@@ -54,8 +54,32 @@ const ab = s => { const b = Buffer.from(s); return b.buffer.slice(b.byteOffset, 
   await assert.rejects(readPrintFile('projeto.3mf', makeZip({ '3D/3dmodel.model': '<model/>' })), /fatia/i);
   // arquivo que nao e zip
   await assert.rejects(readPrintFile('ruim.3mf', ab('isso nao e zip')), /ler/i);
-  // STL: precisa fatiar
-  await assert.rejects(readPrintFile('peca.stl', ab('solid x')), /fatia/i);
+  // STL binario (cubo 40x40x40 mm = 64 cm3): calcula peso, tempo e dimensoes automaticamente
+  function makeCubeStl(s) {
+    const faces = [
+      [[0,0,0],[s,s,0],[s,0,0]], [[0,0,0],[0,s,0],[s,s,0]],
+      [[0,0,s],[s,0,s],[s,s,s]], [[0,0,s],[s,s,s],[0,s,s]],
+      [[0,0,0],[s,0,0],[s,0,s]], [[0,0,0],[s,0,s],[0,0,s]],
+      [[0,s,0],[s,s,s],[s,s,0]], [[0,s,0],[0,s,s],[s,s,s]],
+      [[0,0,0],[0,0,s],[0,s,s]], [[0,0,0],[0,s,s],[0,s,0]],
+      [[s,0,0],[s,s,s],[s,0,s]], [[s,0,0],[s,s,0],[s,s,s]],
+    ];
+    const b = Buffer.alloc(84 + faces.length * 50);
+    b.writeUInt32LE(faces.length, 80);
+    faces.forEach((f, i) => {
+      let off = 84 + i * 50 + 12;
+      f.forEach(([x, y, z]) => { b.writeFloatLE(x, off); b.writeFloatLE(y, off + 4); b.writeFloatLE(z, off + 8); off += 12; });
+    });
+    return b.buffer.slice(b.byteOffset, b.byteOffset + b.length);
+  }
+  r = await readPrintFile('cubo40.stl', makeCubeStl(40));
+  assert.strictEqual(r.origem, 'stl');
+  assert.strictEqual(r.dim.x, 40); assert.strictEqual(r.dim.y, 40); assert.strictEqual(r.dim.z, 40);
+  assert.ok(r.gramas > 15 && r.gramas < 40, 'peso estimado cubo 40mm: ' + r.gramas);
+  assert.ok(r.horas > 0.3 && r.horas < 2, 'tempo estimado cubo 40mm: ' + r.horas);
+
+  // STL vazio/invalido rejeita
+  await assert.rejects(readPrintFile('vazio.stl', ab('solid x\nendsolid x')), /triangulo/i);
 
   // gcode Bambu
   r = await readPrintFile('a.gcode', ab('; model printing time: 1h 29m 23s; total estimated time: 1h 29m 42s\n; total filament weight [g] : 72.26\nG1 X0'));
