@@ -28,18 +28,27 @@ const check = (cond, msg) => { console.log((cond ? 'OK   ' : 'FALHA ') + msg); i
   await ev('localStorage.clear(); location.reload()'); await sleep(800);
   await shot('01_vazio');
   check((await txt('#rPreco')) === '—' && (await txt('#rLucro')) === '—', 'formulario vazio mostra — (sem preco falso)');
+  check((await ev(`document.querySelector('#trab').value`)) === '15', 'preparo padrao inicia em 15 min');
 
-  // manual: 100 g, 5 h -> R$ 23,00 com os padroes
+  // manual: 100 g, 5 h, 15 min preparo -> R$ 35,50 com padroes realistas
   await type('#cliente', 'Cliente Teste'); await type('#peca', 'Suporte de headset');
   await type('#gramas', '100'); await type('#hh', '5'); await type('#mm', '0');
-  check((await txt('#rPreco')).includes('23,00'), 'preco manual 100 g / 5 h = R$ 23,00 -> ' + await txt('#rPreco'));
+  check((await txt('#rPreco')).includes('35,50'), 'preco manual 100 g / 5 h / 15 min = R$ 35,50 -> ' + await txt('#rPreco'));
+  check(!(await ev(`document.querySelector('#rMercado').hidden`)), 'termometro de mercado visivel');
   await type('#gramas', '12,5'); check((await ev(`document.querySelector('#rCusto').innerText`)) !== 'R$ 0,00', 'aceita virgula no peso');
   await type('#gramas', '100');
   await ev(`document.querySelector('details.custos').open=true`); await shot('02_manual');
 
-  // pedido minimo
-  await type('#gramas', '5'); await type('#hh', '0'); await type('#mm', '30');
+  // canal Shopee sobe o preco para cobrir 20% + R$ 4
+  const pDireto = await txt('#rPreco');
+  await click('#canais .chip[data-ch="shopee"]');
+  check((await txt('#rPreco')) !== pDireto && (await txt('#rUnit')).includes('Shopee'), 'canal Shopee ajusta preco -> ' + await txt('#rPreco'));
+  await click('#canais .chip[data-ch="direto"]');
+
+  // pedido minimo (zerando preparo)
+  await type('#trab', '0'); await type('#gramas', '5'); await type('#hh', '0'); await type('#mm', '30');
   check((await txt('#rPreco')).includes('15,00') && !(await ev(`document.querySelector('#rAviso').hidden`)), 'pedido minimo aplicado com aviso');
+  await type('#trab', '15');
 
   // arquivo real
   if (REAL && fs.existsSync(REAL)) {
@@ -63,7 +72,7 @@ const check = (cond, msg) => { console.log((cond ? 'OK   ' : 'FALHA ') + msg); i
   await click('.tabs button[data-t="hist"]'); await sleep(200);
   check((await ev(`document.querySelectorAll('.h-item').length`)) === 1, 'salvou 1 orcamento (imagem + salvar nao duplica)');
   await click('.h-item button[data-a="vend"]'); await sleep(200);
-  check(!(await txt('#retVal')).includes('0,00'), 'investimento recuperado soma o lucro vendido -> ' + await txt('#retVal'));
+  check(!(await txt('#retVal')).includes('0,00') && !(await ev(`document.querySelector('#retStats').hidden`)), 'investimento recuperado e resumo de vendas atualizados -> ' + await txt('#retVal'));
   await shot('04_historico');
 
   await click('.tabs button[data-t="cfg"]'); await sleep(200);

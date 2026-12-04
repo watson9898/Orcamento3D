@@ -38,12 +38,21 @@
     </div>
     <div class="row3">
       <div class="f"><label for="qtd">Quantidade</label><input id="qtd" inputmode="numeric" value="1"></div>
-      <div class="f"><label for="trab">Seu trabalho (min)</label><input id="trab" inputmode="numeric" placeholder="0"></div>
-      <div class="f"><label for="extras">Extras (R$)</label><input id="extras" inputmode="decimal" placeholder="0,00"></div>
+      <div class="f"><label for="trab">Preparo/acab. (min)</label><input id="trab" inputmode="numeric" value="15" placeholder="0"></div>
+      <div class="f"><label for="extras">Extras/embal. (R$)</label><input id="extras" inputmode="decimal" placeholder="0,00"></div>
     </div>
     <div class="row2">
       <div class="f"><label for="material">Material</label><input id="material" value="PLA" autocomplete="off"></div>
       <div class="f"><label for="prazo">Prazo (dias)</label><input id="prazo" inputmode="numeric" value="3"></div>
+    </div>
+    <div class="f">
+      <label>Canal de venda</label>
+      <div class="canais" id="canais">
+        <button type="button" class="chip on" data-ch="direto">Direto</button>
+        <button type="button" class="chip" data-ch="shopee">Shopee</button>
+        <button type="button" class="chip" data-ch="ml">Mercado Livre</button>
+        <button type="button" class="chip" data-ch="custom">Outro</button>
+      </div>
     </div>
     <div class="f lucro">
       <label for="lucro">Lucro sobre o custo: <b id="lucroTx">100%</b> <span class="muted" id="margemTx"></span></label>
@@ -55,13 +64,18 @@
     <div class="res-top">
       <div>
         <div class="res-lbl">Preço para o cliente</div>
-        <div class="res-preco" id="rPreco">R$ 0,00</div>
+        <div class="res-preco" id="rPreco">—</div>
         <div class="res-unit" id="rUnit"></div>
       </div>
       <div class="res-lucro">
         <div class="res-lbl">Seu lucro</div>
-        <div class="res-l" id="rLucro">R$ 0,00</div>
+        <div class="res-l" id="rLucro">—</div>
+        <div class="res-ganho" id="rGanho"></div>
       </div>
+    </div>
+    <div class="mercado" id="rMercado" hidden>
+      <div class="merc-top"><span class="merc-badge" id="mBadge"></span><span class="merc-faixa" id="mFaixa"></span></div>
+      <div class="merc-dica" id="mDica"></div>
     </div>
     <div class="aviso" id="rAviso" hidden></div>
     <details class="custos">
@@ -73,8 +87,11 @@
   <div class="acoes">
     <button class="btn zap" id="btnZap">Enviar no WhatsApp</button>
     <button class="btn" id="btnImg">Compartilhar imagem</button>
+    <button class="btn ghost" id="btnCopiar">Copiar texto</button>
     <button class="btn ghost" id="btnSalvar">Salvar</button>
-    <button class="btn ghost" id="btnLimpar">Limpar</button>
+  </div>
+  <div class="acoes acoes-1">
+    <button class="btn ghost sm" id="btnLimpar">Limpar formulário</button>
   </div>
 </section>
 
@@ -85,6 +102,7 @@
     <div class="ret-num"><b id="retVal">R$ 0,00</b> de <span id="retTot">R$ 0,00</span></div>
     <div class="bar"><i id="retBar"></i></div>
     <div class="muted" id="retTx">Marque os orçamentos como vendidos para acompanhar.</div>
+    <div class="ret-stats" id="retStats" hidden></div>
   </div>
   <div class="filtros">
     <button class="chip on" data-f="todos">Todos</button>
@@ -98,12 +116,13 @@
 <section id="tab-cfg" class="tab">
   <p class="muted pad">Preencha uma vez. Todo orçamento usa estes valores.</p>
   <form id="cfgForm"></form>
-  <div class="acoes"><button class="btn ghost" id="btnPadrao" type="button">Voltar aos valores padrão</button></div>
+  <div class="acoes acoes-1"><button class="btn ghost" id="btnPadrao" type="button">Voltar aos valores padrão</button></div>
   <div class="card dica">
     <b>Como o preço é calculado</b>
     <p>Custo = filamento + energia + desgaste da impressora + reserva para falhas + seu trabalho + extras.<br>
     Preço = custo × (1 + lucro). Com 100% de lucro o preço é o dobro do custo: metade do que o cliente paga é lucro.<br>
-    Se vender em loja online, coloque a taxa dela: o app sobe o preço para o lucro continuar igual.</p>
+    Nos canais <b>Shopee</b> (20% + R$ 4) e <b>Mercado Livre</b> (16% + R$ 6), o app aplica cálculo reverso para a taxa sair do preço sem comer seu lucro.<br>
+    O termômetro compara seu preço com a faixa média praticada no Brasil em impressão FDM.</p>
   </div>
 </section>
 </main>

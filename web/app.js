@@ -1,12 +1,13 @@
 // Telas do Orca3D
 (function () {
   'use strict';
-  const { calcQuote, parseNum, fmtBRL, DEFAULTS } = window.Calc;
+  const { calcQuote, parseNum, fmtBRL, DEFAULTS, CHANNELS } = window.Calc;
   const $ = id => document.getElementById(id);
   let db = window.Store.load();
   let lastFile = null;      // info do ultimo arquivo lido
   let editId = null;        // orcamento do historico sendo reaberto
   let filtro = 'todos';
+  let canal = 'direto';
 
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const fmtH = h => { const t = Math.round(h * 60); return Math.floor(t / 60) + 'h ' + String(t % 60).padStart(2, '0') + 'min'; };
@@ -31,6 +32,14 @@
     return false;
   };
 
+  // ---------- canais ----------
+  function setCanal(ch) {
+    canal = CHANNELS[ch] ? ch : 'direto';
+    document.querySelectorAll('#canais .chip').forEach(b => b.classList.toggle('on', b.dataset.ch === canal));
+    update();
+  }
+  document.querySelectorAll('#canais .chip').forEach(b => b.onclick = () => setCanal(b.dataset.ch));
+
   // ---------- orcamento ----------
   const campos = ['cliente', 'fone', 'peca', 'gramas', 'hh', 'mm', 'qtd', 'trab', 'extras', 'material', 'prazo'];
   function readJob() {
@@ -40,6 +49,7 @@
       prazo: Math.round(parseNum(v('prazo'))), gramas: parseNum(v('gramas')),
       horas: parseNum(v('hh')) + parseNum(v('mm')) / 60, qtd: Math.max(1, Math.round(parseNum(v('qtd')) || 1)),
       horasTrabalho: parseNum(v('trab')) / 60, extras: parseNum(v('extras')), lucroPct: Number($('lucro').value),
+      canal,
     };
   }
   function current() {
@@ -52,13 +62,32 @@
     $('margemTx').textContent = job.lucroPct ? '(margem de ' + Math.round(job.lucroPct / (100 + job.lucroPct) * 100) + '% do preço)' : '';
     const ok = job.gramas > 0 && job.horas > 0;
     $('rPreco').textContent = ok ? fmtBRL(q.preco) : '—';
-    $('rUnit').textContent = ok && q.qtd > 1 ? fmtBRL(q.precoUnit) + ' cada · ' + q.qtd + ' peças' : '';
+    const unitParts = [];
+    if (ok && q.qtd > 1) unitParts.push(fmtBRL(q.precoUnit) + ' cada · ' + q.qtd + ' peças');
+    if (ok && canal !== 'direto' && CHANNELS[canal]) unitParts.push(CHANNELS[canal].nome);
+    $('rUnit').textContent = unitParts.join(' · ');
     $('rLucro').textContent = ok ? fmtBRL(q.lucro) : '—';
+    $('rGanho').textContent = ok && job.horasTrabalho > 0 ? 'total no bolso: ' + fmtBRL(q.ganhoTotal) : '';
     $('rCusto').textContent = fmtBRL(q.custo);
+
     const itens = q.itens.filter(i => i.valor > 0.004);
-    if (q.taxaValor) itens.push({ nome: 'Taxa da plataforma', valor: q.taxaValor });
+    if (q.taxaValor > 0.004) {
+      const descTaxa = q.taxaFixa ? `Taxa ${CHANNELS[canal]?.nome || 'plataforma'} (${q.taxaPct}% + ${fmtBRL(q.taxaFixa)})` : `Taxa da plataforma (${q.taxaPct}%)`;
+      itens.push({ nome: descTaxa, valor: q.taxaValor });
+    }
     $('rItens').innerHTML = itens.map(i => `<div class="it"><span>${esc(i.nome)}</span><span>${fmtBRL(i.valor)}</span></div>`).join('') ||
       '<div class="it"><span>Preencha peso e tempo</span><span></span></div>';
+
+    if (ok && q.mercado) {
+      $('rMercado').hidden = false;
+      $('mBadge').className = 'merc-badge ' + q.mercado.status;
+      $('mBadge').textContent = q.mercado.label;
+      $('mFaixa').textContent = 'Mercado BR: ' + fmtBRL(q.mercado.baixo) + ' a ' + fmtBRL(q.mercado.alto);
+      $('mDica').textContent = q.mercado.dica;
+    } else {
+      $('rMercado').hidden = true;
+    }
+
     const av = [];
     if (!job.gramas || !job.horas) av.push('Preencha o peso e o tempo de impressão (ou anexe o arquivo).');
     else if (q.minimoAplicado) av.push('Pedido mínimo aplicado: ' + fmtBRL(db.cfg.minimo) + '. Ajuste em Ajustes.');
@@ -89,13 +118,14 @@
 
   function textoCliente(job, q) {
     const c = db.cfg, L = [];
-    L.push('*Orçamento' + (c.nomeNegocio ? ' — ' + c.nomeNegocio : '') + '*');
-    if (job.cliente) L.push('Cliente: ' + job.cliente);
+    if (job.cliente) L.push('Olá, ' + job.cliente + '! Segue seu orçamento:');
+    L.push('*Orçamento' + (c.nomeNegocio ? ' — ' + c.nomeNegocio : ' de Impressão 3D') + '*');
     L.push('Peça: ' + (job.peca || 'Impressão 3D'));
     L.push('Material: ' + job.material);
-    if (q.qtd > 1) L.push('Quantidade: ' + q.qtd + ' (' + fmtBRL(q.precoUnit) + ' cada)');
-    L.push('*Valor: ' + fmtBRL(q.preco) + '*');
+    if (q.qtd > 1) L.push('Quantidade: ' + q.qtd + ' un. (' + fmtBRL(q.precoUnit) + ' cada)');
+    L.push('*Valor total: ' + fmtBRL(q.preco) + '*');
     if (job.prazo) L.push('Prazo de produção: ' + job.prazo + (job.prazo > 1 ? ' dias úteis' : ' dia útil'));
+    if (c.chavePix) L.push('Pix: ' + c.chavePix);
     L.push('Orçamento válido por ' + c.validadeDias + ' dias.');
     return L.join('\n');
   }
@@ -114,6 +144,23 @@
     salvar(true);
   };
 
+  $('btnCopiar').onclick = async () => {
+    const { job, q } = current();
+    if (!validar(job)) return;
+    const txt = textoCliente(job, q);
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) await navigator.clipboard.writeText(txt);
+      else {
+        const ta = document.createElement('textarea'); ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta);
+      }
+      salvar(true);
+      toast('Orçamento copiado!');
+    } catch (e) {
+      toast('Não foi possível copiar');
+    }
+  };
+
   function desenharImagem(job, q) {
     const W = 1080, H = 1350, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
     const x = cv.getContext('2d'), c = db.cfg;
@@ -121,25 +168,32 @@
     x.fillStyle = g; x.fillRect(0, 0, W, H);
     x.fillStyle = '#F2A33A'; x.fillRect(0, 0, W, 14);
     const font = (w, s) => w + ' ' + s + 'px system-ui, -apple-system, Segoe UI, Roboto, sans-serif';
-    x.fillStyle = '#A89C8E'; x.font = font(600, 34); x.fillText('ORÇAMENTO', 80, 130);
-    x.fillStyle = '#F4EEE6'; x.font = font(800, 64); x.fillText(c.nomeNegocio || 'Impressão 3D', 80, 215);
-    x.fillStyle = '#A89C8E'; x.font = font(400, 30); x.fillText(new Date().toLocaleDateString('pt-BR'), 80, 268);
-    let y = 400;
+    x.fillStyle = '#A89C8E'; x.font = font(600, 32); x.fillText('ORÇAMENTO DE IMPRESSÃO 3D', 80, 120);
+    x.fillStyle = '#F4EEE6'; x.font = font(800, 62); x.fillText(c.nomeNegocio || 'Orça3D', 80, 200);
+    x.fillStyle = '#A89C8E'; x.font = font(400, 28); x.fillText(new Date().toLocaleDateString('pt-BR'), 80, 250);
+    x.fillStyle = '#3A332B'; x.fillRect(80, 290, W - 160, 2);
+
+    let y = 370;
     const linha = (k, v) => {
-      x.fillStyle = '#A89C8E'; x.font = font(400, 34); x.fillText(k, 80, y);
-      x.fillStyle = '#F4EEE6'; x.font = font(600, 40);
+      x.fillStyle = '#A89C8E'; x.font = font(400, 30); x.fillText(k, 80, y);
+      x.fillStyle = '#F4EEE6'; x.font = font(600, 38);
       let t = String(v); while (x.measureText(t).width > W - 160 && t.length > 4) t = t.slice(0, -2) + '…';
-      x.fillText(t, 80, y + 52); y += 130;
+      x.fillText(t, 80, y + 48); y += 116;
     };
     if (job.cliente) linha('Cliente', job.cliente);
     linha('Peça', job.peca || 'Impressão 3D');
     linha('Material', job.material + (q.qtd > 1 ? '  ·  ' + q.qtd + ' unidades' : ''));
     if (job.prazo) linha('Prazo de produção', job.prazo + (job.prazo > 1 ? ' dias úteis' : ' dia útil'));
-    x.fillStyle = '#2E2418'; x.beginPath(); x.roundRect(60, H - 400, W - 120, 250, 36); x.fill();
-    x.fillStyle = '#A89C8E'; x.font = font(600, 32); x.fillText('VALOR', 110, H - 320);
-    x.fillStyle = '#FFC877'; x.font = font(900, 110); x.fillText(fmtBRL(q.preco), 110, H - 200);
-    if (q.qtd > 1) { x.fillStyle = '#A89C8E'; x.font = font(400, 30); x.fillText(fmtBRL(q.precoUnit) + ' cada', 110, H - 165); }
-    x.fillStyle = '#A89C8E'; x.font = font(400, 28); x.fillText('Válido por ' + c.validadeDias + ' dias', 80, H - 80);
+
+    x.fillStyle = '#2E2418'; x.beginPath(); x.roundRect(60, H - 410, W - 120, 255, 36); x.fill();
+    x.strokeStyle = '#5A4325'; x.lineWidth = 2; x.stroke();
+    x.fillStyle = '#A89C8E'; x.font = font(600, 30); x.fillText('VALOR TOTAL', 110, H - 335);
+    x.fillStyle = '#FFC877'; x.font = font(900, 108); x.fillText(fmtBRL(q.preco), 110, H - 220);
+    if (q.qtd > 1) { x.fillStyle = '#A89C8E'; x.font = font(400, 30); x.fillText(fmtBRL(q.precoUnit) + ' cada', 110, H - 178); }
+    x.fillStyle = '#A89C8E'; x.font = font(400, 26);
+    const rodape = 'Válido por ' + c.validadeDias + ' dias' + (c.chavePix ? '  ·  Pix: ' + c.chavePix : '');
+    let r = rodape; while (x.measureText(r).width > W - 160 && r.length > 4) r = r.slice(0, -2) + '…';
+    x.fillText(r, 80, H - 80);
     return cv;
   }
 
@@ -173,8 +227,11 @@
   $('btnLimpar').onclick = () => limpar();
   function limpar() {
     campos.forEach(id => $(id).value = '');
-    $('qtd').value = 1; $('material').value = 'PLA'; $('prazo').value = 3; $('lucro').value = db.cfg.lucroPct;
-    $('fileInfo').hidden = true; lastFile = null; editId = null; update();
+    $('qtd').value = 1; $('material').value = 'PLA'; $('prazo').value = 3;
+    $('trab').value = db.cfg.preparoMin || '';
+    $('lucro').value = db.cfg.lucroPct;
+    $('fileInfo').hidden = true; lastFile = null; editId = null;
+    setCanal('direto');
   }
   function abrir(h) {
     const j = h.job, t = Math.round(j.horas * 60);
@@ -182,17 +239,26 @@
     $('gramas').value = num(j.gramas); $('hh').value = Math.floor(t / 60); $('mm').value = t % 60; $('qtd').value = j.qtd;
     $('trab').value = Math.round(j.horasTrabalho * 60) || ''; $('extras').value = j.extras ? num(j.extras) : '';
     $('material').value = j.material; $('prazo').value = j.prazo || ''; $('lucro').value = j.lucroPct;
-    $('fileInfo').hidden = true; editId = h.id; update(); showTab('novo');
+    $('fileInfo').hidden = true; editId = h.id;
+    setCanal(j.canal || 'direto');
+    showTab('novo');
   }
 
   // ---------- historico ----------
   function renderHist() {
     const vend = db.hist.filter(h => h.status === 'vendido');
     const rec = vend.reduce((s, h) => s + h.lucro, 0), tot = parseNum(db.cfg.investimento);
+    const fat = vend.reduce((s, h) => s + h.preco, 0);
     $('retVal').textContent = fmtBRL(rec); $('retTot').textContent = fmtBRL(tot);
     $('retBar').style.width = Math.min(100, tot ? rec / tot * 100 : 0) + '%';
     $('retTx').textContent = !vend.length ? 'Marque os orçamentos como vendidos para acompanhar.'
       : rec >= tot ? 'Investimento pago! Daqui pra frente é lucro.' : 'Faltam ' + fmtBRL(tot - rec) + ' · ' + vend.length + ' venda(s)';
+    if (vend.length) {
+      $('retStats').hidden = false;
+      $('retStats').innerHTML = `<span>Faturado: <b>${fmtBRL(fat)}</b></span><span>Lucro: <b>${fmtBRL(rec)}</b></span><span>Ticket médio: <b>${fmtBRL(fat / vend.length)}</b></span>`;
+    } else {
+      $('retStats').hidden = true;
+    }
     const lista = db.hist.filter(h => filtro === 'todos' || h.status === filtro);
     $('histLista').innerHTML = lista.length ? lista.map(h => `
       <div class="h-item" data-id="${h.id}">
@@ -219,22 +285,36 @@
     }
     window.Store.save(db); renderHist();
   };
-  document.querySelectorAll('.chip').forEach(c => c.onclick = () => {
-    filtro = c.dataset.f; document.querySelectorAll('.chip').forEach(x => x.classList.toggle('on', x === c)); renderHist();
+  document.querySelectorAll('.filtros .chip').forEach(c => c.onclick = () => {
+    filtro = c.dataset.f; document.querySelectorAll('.filtros .chip').forEach(x => x.classList.toggle('on', x === c)); renderHist();
   });
 
   // ---------- ajustes ----------
   const CFG = [
-    ['Seu negócio', [['nomeNegocio', 'Nome que aparece no orçamento', 'text', 'Ex.: Ateliê 3D'], ['validadeDias', 'Validade do orçamento (dias)']]],
+    ['Seu negócio', [
+      ['nomeNegocio', 'Nome que aparece no orçamento', 'text', 'Ex.: Ateliê 3D'],
+      ['chavePix', 'Chave Pix (opcional)', 'text', 'Aparece no texto e na imagem do orçamento'],
+      ['validadeDias', 'Validade do orçamento (dias)'],
+    ]],
     ['Filamento', [['filPreco', 'Quanto pagou no lote (R$)'], ['filRolos', 'Quantos rolos'], ['filGramasRolo', 'Gramas por rolo']]],
-    ['Impressora', [['impPreco', 'Preço da impressora (R$)'], ['impVidaHoras', 'Vida útil (horas)', 0, 'Uso comum: 3.000 a 6.000 h'],
+    ['Impressora', [['impPreco', 'Preço da impressora (R$)'], ['impVidaHoras', 'Vida útil (horas)', 0, 'Uso comercial: 3.000 a 5.000 h'],
       ['manutHora', 'Manutenção por hora (R$)', 0, 'Bico, placa PEI, correias, graxa']]],
-    ['Energia', [['kwhPorHora', 'Consumo (kWh por hora)', 0, 'Bambu A1 ≈ 0,10 com PLA'], ['tarifaKwh', 'Tarifa da luz (R$/kWh)', 0, 'Veja na sua conta, com impostos']]],
-    ['Preço', [['lucroPct', 'Lucro sobre o custo (%)', 0, '100% = preço é o dobro do custo'], ['falhaPct', 'Impressões que falham (%)'],
-      ['valorHora', 'Valor da sua hora (R$)'], ['minimo', 'Pedido mínimo (R$)'], ['taxaPlataforma', 'Taxa da loja online (%)', 0, 'Shopee/Mercado Livre ≈ 20%. Deixe 0 para venda direta'],
-      ['arredondar', 'Arredondar para cima em (R$)', 0, '0,50 deixa o preço redondo']]],
+    ['Energia', [['kwhPorHora', 'Consumo (kWh por hora)', 0, 'Bambu A1 ≈ 0,15 kWh/h com PLA'], ['tarifaKwh', 'Tarifa da luz (R$/kWh)', 0, 'Média Brasil: R$ 0,85 a R$ 1,10']]],
+    ['Preço e mão de obra', [
+      ['lucroPct', 'Lucro sobre o custo (%)', 0, '100% = preço é o dobro do custo'],
+      ['falhaPct', 'Impressões que falham (%)', 0, 'Recomendado: 5% a 10%'],
+      ['valorHora', 'Valor da sua hora (R$)', 0, 'Média mercado: R$ 20 a R$ 40/h'],
+      ['preparoMin', 'Preparo padrão por orçamento (min)', 0, 'Fatiar, limpar mesa, tirar suportes, atender'],
+      ['minimo', 'Pedido mínimo (R$)', 0, 'Padrão de mercado: R$ 15 a R$ 25'],
+      ['arredondar', 'Arredondar para cima em (R$)', 0, '0,50 deixa o preço redondo'],
+    ]],
+    ['Canal personalizado ("Outro")', [
+      ['taxaPlataforma', 'Taxa percentual (%)', 0, 'Ex.: maquininha, Elo7 ou loja própria'],
+      ['taxaFixa', 'Taxa fixa por pedido (R$)', 0, 'Ex.: R$ 4,00 na Shopee ou R$ 6,00 no ML'],
+    ]],
     ['Retorno do investimento', [['investimento', 'Total investido (R$)', 0, 'Impressora + filamento inicial']]],
   ];
+  const TEXT_KEYS = new Set(['nomeNegocio', 'chavePix']);
   function renderCfg() {
     $('cfgForm').innerHTML = CFG.map(([g, fs]) => `<fieldset><legend>${g}</legend>${fs.map(([k, l, type, hint]) => `
       <div class="f"><label for="c_${k}">${l}</label>
@@ -243,13 +323,18 @@
   }
   $('cfgForm').addEventListener('input', e => {
     const k = e.target.dataset.k; if (!k) return;
-    db.cfg[k] = k === 'nomeNegocio' ? e.target.value : parseNum(e.target.value);
+    db.cfg[k] = TEXT_KEYS.has(k) ? e.target.value : parseNum(e.target.value);
     if (k === 'lucroPct') $('lucro').value = db.cfg.lucroPct;
     window.Store.save(db); update();
   });
-  $('btnPadrao').onclick = () => { db.cfg = Object.assign({}, DEFAULTS, { nomeNegocio: db.cfg.nomeNegocio }); window.Store.save(db); renderCfg(); $('lucro').value = db.cfg.lucroPct; update(); toast('Valores padrão restaurados'); };
+  $('btnPadrao').onclick = () => {
+    db.cfg = Object.assign({}, DEFAULTS, { nomeNegocio: db.cfg.nomeNegocio, chavePix: db.cfg.chavePix });
+    window.Store.save(db); renderCfg(); $('lucro').value = db.cfg.lucroPct; $('trab').value = db.cfg.preparoMin || '';
+    update(); toast('Valores padrão restaurados');
+  };
 
   $('lucro').value = db.cfg.lucroPct;
+  $('trab').value = db.cfg.preparoMin || '';
   update();
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
 })();
