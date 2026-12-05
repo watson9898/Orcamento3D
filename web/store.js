@@ -12,8 +12,10 @@
         ABS: 110,
         TPU: 130,
       };
+      const cfg = Object.assign({}, root.Calc.DEFAULTS, d.cfg || {});
+      if (!cfg.chavePix) cfg.chavePix = root.Calc.DEFAULTS.chavePix;
       return {
-        cfg: Object.assign({}, root.Calc.DEFAULTS, d.cfg || {}),
+        cfg,
         precosKg: Object.assign({}, defPrecosKg, d.precosKg || {}),
         hist: Array.isArray(d.hist) ? d.hist : [],
         cupons: Array.isArray(d.cupons) ? d.cupons : defCoupons,

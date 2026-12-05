@@ -15,7 +15,7 @@
 </head>
 <body>
 <header class="top">
-  <div class="brand"><img src="icon.svg" alt=""><span>Orça<b>3D</b></span><span class="ver-badge" id="verBadge">v1.4</span></div>
+  <div class="brand"><img src="icon.svg" alt=""><span>Orça<b>3D</b></span><span class="ver-badge" id="verBadge">v1.5</span></div>
   <div class="top-sub" id="topSub">Orçamento de impressão 3D</div>
 </header>
 
@@ -80,7 +80,10 @@
       <div class="f"><label for="cliente">Cliente</label><input id="cliente" placeholder="Nome do cliente" autocomplete="off"></div>
       <div class="f"><label for="fone">WhatsApp (opcional)</label><input id="fone" inputmode="tel" placeholder="(11) 91234-5678"></div>
     </div>
-    <div class="f"><label for="peca">Peça / Produto</label><input id="peca" placeholder="Ex.: suporte de headset" autocomplete="off"></div>
+    <div class="row2">
+      <div class="f"><label for="peca">Peça / Produto</label><input id="peca" placeholder="Ex.: suporte de headset" autocomplete="off"></div>
+      <div class="f"><label for="tamanho">Tamanho da peça (no orçamento)</label><input id="tamanho" placeholder="Ex.: 12 × 8 × 5 cm (auto no STL)" autocomplete="off"></div>
+    </div>
     <div class="row3">
       <div class="f"><label for="qtd">Quantidade</label><input id="qtd" inputmode="numeric" value="1"></div>
       <div class="f"><label for="trab">Preparo/acab. (min)</label><input id="trab" inputmode="numeric" value="15" placeholder="0"></div>
@@ -88,7 +91,7 @@
     </div>
     <div class="row2">
       <div class="f"><label for="prazo">Prazo (dias)</label><input id="prazo" inputmode="numeric" value="3"></div>
-      <div class="f"><label for="pix">Chave Pix (no orçamento)</label><input id="pix" placeholder="CPF, celular, e-mail..." autocomplete="off"></div>
+      <div class="f"><label for="pix">Chave Pix (telefone no orçamento)</label><input id="pix" placeholder="(35) 99899-3135" autocomplete="off"></div>
     </div>
     <div class="f">
       <label>Canal de venda</label>

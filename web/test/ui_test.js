@@ -47,14 +47,16 @@ function writeSampleStl(filePath) {
   await send('Page.navigate', { url }); await sleep(800);
   await ev('localStorage.clear(); location.reload()'); await sleep(800);
   check((await txt('#rPreco')) === '—' && (await txt('#rLucro')) === '—', 'formulario vazio mostra — (sem preco falso)');
+  check((await ev(`document.querySelector('#pix').value`)) === '(35) 99899-3135', 'chave Pix padrao (35) 99899-3135 preenchida');
 
-  // 1) Upload de STL -> preenche peso, tempo e gera previa 3D automaticamente
+  // 1) Upload de STL -> preenche peso, tempo, tamanho e gera previa 3D automaticamente
   const stlPath = path.join(OUT, 'cubo_teste.stl');
   writeSampleStl(stlPath);
   let doc = await send('DOM.getDocument');
   let n = await send('DOM.querySelector', { nodeId: doc.root.nodeId, selector: '#arquivo' });
   await send('DOM.setFileInputFiles', { nodeId: n.nodeId, files: [path.resolve(stlPath)] }); await sleep(800);
   check((await txt('#fileInfo')).includes('STL') && (await ev(`!!document.querySelector('#fotoThumb img')`)), 'STL lido automaticamente com previa 3D gerada');
+  check((await ev(`document.querySelector('#tamanho').value`)).includes('4 × 4 × 4 cm'), 'tamanho em cm preenchido automaticamente pelo STL');
   check(!(await ev(`document.querySelector('#stlOpts').hidden`)), 'painel de material/preenchimento do STL visivel');
   const g15 = await ev(`document.querySelector('#gramas').value`);
   await ev(`(()=>{const e=document.querySelector('#stlInfill'); e.value='50'; e.dispatchEvent(new Event('change',{bubbles:true}))})()`); await sleep(150);

@@ -153,11 +153,17 @@
   };
 
   // ---------- orcamento ----------
-  const campos = ['cliente', 'fone', 'peca', 'gramas', 'hh', 'mm', 'qtd', 'trab', 'extras', 'prazo', 'pix', 'precoManual'];
+  const campos = ['cliente', 'fone', 'peca', 'tamanho', 'gramas', 'hh', 'mm', 'qtd', 'trab', 'extras', 'prazo', 'pix', 'precoManual'];
+  function fmtDimCm(d) {
+    if (!d) return '';
+    const cm = v => String(Math.round((v / 10) * 10) / 10).replace('.', ',');
+    return `${cm(d.x)} × ${cm(d.y)} × ${cm(d.z)} cm`;
+  }
   function readJob() {
     const v = id => $(id).value;
     return {
       cliente: v('cliente').trim(), fone: v('fone').trim(), peca: v('peca').trim(),
+      tamanho: v('tamanho').trim(),
       prazo: Math.round(parseNum(v('prazo'))), pix: v('pix').trim(),
       material,
       precoKg: parseNum(v('precoKg')),
@@ -272,6 +278,7 @@
       if (r.estimado && r.dim) {
         const d = r.dim;
         const tag = r.origem === 'stl' ? 'STL' : '3MF';
+        $('tamanho').value = fmtDimCm(d);
         box.innerHTML = `✓ ${esc(f.name)} (${tag} · ${esc(mat)} ${infillPct}%)<br>${num(r.gramas)} g · ${fmtH(r.horas)} estimados · ${d.x} × ${d.y} × ${d.z} mm`;
         $('stlDimTx').textContent = `${d.x} × ${d.y} × ${d.z} mm · ${num(r.volCm3)} cm³`;
         $('stlOpts').hidden = false;
@@ -286,12 +293,15 @@
     }
   });
 
-  // Texto simples para o cliente (sem detalhes tecnicos de producao)
+  // Texto simples e transparente para o cliente (sem custos internos)
   function textoCliente(job, q) {
     const c = db.cfg, L = [];
     if (job.cliente) L.push('Olá, ' + job.cliente + '! Segue seu orçamento:');
-    L.push('*' + (c.nomeNegocio ? 'Orçamento — ' + c.nomeNegocio : 'Orçamento') + '*');
+    L.push('*' + (c.nomeNegocio ? 'Orçamento — ' + c.nomeNegocio : 'Orçamento de Impressão 3D') + '*');
     L.push('Produto: ' + (job.peca || 'Peça personalizada'));
+    if (job.material) L.push('Material: ' + job.material);
+    if (job.tamanho) L.push('Tamanho aproximado: ' + job.tamanho);
+    if (job.gramas > 0) L.push('Peso aproximado: ' + Math.round(job.gramas) + ' g' + (q.qtd > 1 ? ' (cada)' : ''));
     if (q.qtd > 1) L.push('Quantidade: ' + q.qtd + ' un. (' + fmtBRL(q.precoUnit) + ' cada)');
     if (q.desconto > 0 && q.precoCalc > q.preco) {
       L.push('Subtotal: ' + fmtBRL(q.precoCalc));
@@ -299,7 +309,8 @@
     }
     L.push('*Valor final: ' + fmtBRL(q.preco) + '*');
     if (job.prazo) L.push('Prazo estimado: ' + job.prazo + (job.prazo > 1 ? ' dias úteis' : ' dia útil'));
-    if (job.pix) L.push('Chave Pix: ' + job.pix);
+    const pixVal = job.pix || c.chavePix || '';
+    if (pixVal) L.push('Chave Pix (telefone): ' + pixVal);
     L.push('Orçamento válido por ' + c.validadeDias + ' dias.');
     return L.join('\n');
   }
@@ -386,12 +397,12 @@
     // Imagem da peca (quando houver)
     const img = await loadImg(previewUrl);
     if (img) {
-      const boxX = 84, boxY = y, boxW = W - 168, boxH = 500;
+      const boxX = 84, boxY = y, boxW = W - 168, boxH = 420;
       x.fillStyle = '#F7F4F0';
       x.beginPath(); x.roundRect(boxX, boxY, boxW, boxH, 24); x.fill();
       x.strokeStyle = '#E6DFD6'; x.lineWidth = 2; x.stroke();
 
-      const pad = 24;
+      const pad = 20;
       const maxW = boxW - pad * 2, maxH = boxH - pad * 2;
       const ratio = Math.min(maxW / img.width, maxH / img.height);
       const dw = img.width * ratio, dh = img.height * ratio;
@@ -401,61 +412,75 @@
       x.drawImage(img, dx, dy, dw, dh);
       x.restore();
 
-      y += boxH + 46;
+      y += boxH + 34;
     }
 
-    // Linha de detalhes simples (Quantidade e Prazo)
-    const meta = [];
-    if (q.qtd > 1) meta.push(['Quantidade', q.qtd + ' unidades']);
-    if (job.prazo) meta.push(['Prazo estimado', job.prazo + (job.prazo > 1 ? ' dias úteis' : ' dia útil')]);
-    if (meta.length) {
-      let mx = 84;
-      meta.forEach(([k, v]) => {
-        x.fillStyle = '#7A7167'; x.font = font(600, 24); x.fillText(k.toUpperCase(), mx, y);
-        x.fillStyle = '#1E1914'; x.font = font(700, 34); x.fillText(v, mx, y + 44);
-        mx += 480;
-      });
-      y += 108;
+    // Especificacoes transparentes da peca (Tamanho, Peso, Material, Prazo/Qtd)
+    const specs = [];
+    if (job.tamanho) specs.push(['Tamanho aproximado', job.tamanho]);
+    if (job.gramas > 0) specs.push(['Peso aproximado', Math.round(job.gramas) + ' g' + (q.qtd > 1 ? ' (cada)' : '')]);
+    if (job.material) specs.push(['Material', job.material]);
+    if (q.qtd > 1) specs.push(['Quantidade', q.qtd + ' unidades']);
+    if (job.prazo) specs.push(['Prazo estimado', job.prazo + (job.prazo > 1 ? ' dias úteis' : ' dia útil')]);
+
+    if (specs.length) {
+      const cols = 2, gap = 22, cellW = (W - 168 - gap) / cols, cellH = 88;
+      const rows = Math.ceil(specs.length / cols);
+      for (let i = 0; i < specs.length; i++) {
+        const col = i % cols, row = Math.floor(i / cols);
+        const cx = 84 + col * (cellW + gap), cy = y + row * (cellH + 16);
+        x.fillStyle = '#F7F4F0';
+        x.beginPath(); x.roundRect(cx, cy, cellW, cellH, 16); x.fill();
+        x.strokeStyle = '#E6DFD6'; x.lineWidth = 2; x.stroke();
+        x.fillStyle = '#7A7167'; x.font = font(600, 20); x.fillText(specs[i][0].toUpperCase(), cx + 22, cy + 32);
+        x.fillStyle = '#1E1914'; x.font = font(700, 30);
+        let sv = String(specs[i][1]);
+        while (x.measureText(sv).width > cellW - 44 && sv.length > 4) sv = sv.slice(0, -2) + '…';
+        x.fillText(sv, cx + 22, cy + 68);
+      }
+      y += rows * (cellH + 16) + 18;
     }
 
-    // Card de Valor Final (posicionado confortavelmente)
-    const cardY = Math.max(y + 10, H - 560);
+    // Card de Valor Final (posicionado confortavelmente sem sobrepor)
     const hasDisc = q.desconto > 0 && q.precoCalc > q.preco;
-    const cardH = hasDisc ? 295 : 225;
+    const cardH = hasDisc ? 275 : 205;
+    const pixVal = job.pix || c.chavePix || '';
+    const minBottom = pixVal ? (cardH + 220) : (cardH + 100);
+    const cardY = Math.max(y, H - minBottom);
     x.fillStyle = '#FAF6F0';
     x.beginPath(); x.roundRect(84, cardY, W - 168, cardH, 26); x.fill();
     x.strokeStyle = '#E8C592'; x.lineWidth = 3; x.stroke();
 
-    let vy = cardY + 56;
+    let vy = cardY + 52;
     if (hasDisc) {
-      x.fillStyle = '#7A7167'; x.font = font(500, 28);
+      x.fillStyle = '#7A7167'; x.font = font(500, 26);
       x.fillText('Subtotal', 132, vy);
       x.textAlign = 'right'; x.fillText(fmtBRL(q.precoCalc), W - 132, vy); x.textAlign = 'left';
-      vy += 46;
-      x.fillStyle = '#1B8A4B'; x.font = font(700, 28);
+      vy += 42;
+      x.fillStyle = '#1B8A4B'; x.font = font(700, 26);
       x.fillText('Desconto' + (q.cupom ? ' (Cupom ' + q.cupom.codigo + ')' : ''), 132, vy);
       x.textAlign = 'right'; x.fillText('-' + fmtBRL(q.desconto), W - 132, vy); x.textAlign = 'left';
-      vy += 28;
+      vy += 24;
       x.fillStyle = '#E6DFD6'; x.fillRect(132, vy, W - 264, 2);
-      vy += 52;
+      vy += 46;
     }
 
-    x.fillStyle = '#7A7167'; x.font = font(700, 26); x.fillText('VALOR FINAL', 132, vy);
-    x.fillStyle = '#1E1914'; x.font = font(900, 84); x.fillText(fmtBRL(q.preco), 132, vy + 92);
+    x.fillStyle = '#7A7167'; x.font = font(700, 24); x.fillText('VALOR FINAL', 132, vy);
+    x.fillStyle = '#1E1914'; x.font = font(900, 80); x.fillText(fmtBRL(q.preco), 132, vy + 86);
     if (q.qtd > 1) {
-      x.fillStyle = '#7A7167'; x.font = font(500, 28);
-      x.textAlign = 'right'; x.fillText(fmtBRL(q.precoUnit) + ' por unidade', W - 132, vy + 82); x.textAlign = 'left';
+      x.fillStyle = '#7A7167'; x.font = font(500, 26);
+      x.textAlign = 'right'; x.fillText(fmtBRL(q.precoUnit) + ' por unidade', W - 132, vy + 76); x.textAlign = 'left';
     }
 
     // Bloco Chave Pix (quando preenchida)
-    if (job.pix) {
-      const pixY = cardY + cardH + 34;
+    if (pixVal) {
+      const pixY = cardY + cardH + 26;
       x.fillStyle = '#F2FBF5';
-      x.beginPath(); x.roundRect(84, pixY, W - 168, 108, 20); x.fill();
+      x.beginPath(); x.roundRect(84, pixY, W - 168, 106, 20); x.fill();
       x.strokeStyle = '#B8E4C8'; x.lineWidth = 2; x.stroke();
-      x.fillStyle = '#1B8A4B'; x.font = font(700, 24); x.fillText('PAGAMENTO VIA PIX', 124, pixY + 42);
-      x.fillStyle = '#1E1914'; x.font = font(700, 32);
-      let pk = job.pix; while (x.measureText(pk).width > W - 248 && pk.length > 6) pk = pk.slice(0, -2) + '…';
+      x.fillStyle = '#1B8A4B'; x.font = font(700, 22); x.fillText('PAGAMENTO VIA PIX (TELEFONE)', 124, pixY + 40);
+      x.fillStyle = '#1E1914'; x.font = font(800, 34);
+      let pk = pixVal; while (x.measureText(pk).width > W - 248 && pk.length > 6) pk = pk.slice(0, -2) + '…';
       x.fillText(pk, 124, pixY + 84);
     }
 
@@ -519,6 +544,7 @@
   function abrir(h) {
     const j = h.job, t = Math.round(j.horas * 60);
     Object.assign($('cliente'), { value: j.cliente || '' }); $('fone').value = j.fone || ''; $('peca').value = j.peca || '';
+    $('tamanho').value = j.tamanho || '';
     $('gramas').value = j.gramas ? num(j.gramas) : ''; $('hh').value = Math.floor(t / 60) || ''; $('mm').value = t % 60 || '';
     $('qtd').value = j.qtd || 1;
     $('trab').value = Math.round((j.horasTrabalho || 0) * 60) || ''; $('extras').value = j.extras ? num(j.extras) : '';
@@ -828,7 +854,7 @@
     }
   };
 
-  const APP_VERSION = 'v1.4';
+  const APP_VERSION = 'v1.5';
   const verEl = $('verBadge');
   if (verEl) verEl.textContent = APP_VERSION + ' · ' + (window.Android ? 'APK' : 'WEB');
 

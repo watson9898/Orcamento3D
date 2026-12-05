@@ -21,7 +21,7 @@
     arredondar: 0.5,      // arredonda o preco para cima neste passo (0 = nao arredonda)
     investimento: 2700,   // impressora + primeiro filamento, para o painel de retorno
     nomeNegocio: '',
-    chavePix: '',
+    chavePix: '(35) 99899-3135',
     validadeDias: 7,
   };
 
