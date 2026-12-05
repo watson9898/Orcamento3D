@@ -15,7 +15,7 @@
 </head>
 <body>
 <header class="top">
-  <div class="brand"><img src="icon.svg" alt=""><span>Orçamento <b>3D</b></span><span class="ver-badge" id="verBadge">v1.7</span></div>
+  <div class="brand"><img src="icon.svg" alt=""><span>Orçamento <b>3D</b></span><span class="ver-badge" id="verBadge">v1.8</span></div>
   <div class="top-sub" id="topSub">Orçamento de impressão 3D</div>
 </header>
 
@@ -182,6 +182,19 @@
     <div class="muted" id="retTx">Marque os orçamentos como vendidos para acompanhar.</div>
     <div class="ret-stats" id="retStats" hidden></div>
   </div>
+  <div class="card backup-card">
+    <div class="backup-head">
+      <div>
+        <b>Backup do histórico</b>
+        <div class="muted" id="backupStatus">Salve uma cópia para não perder seu histórico de vendas.</div>
+      </div>
+    </div>
+    <div class="backup-acts">
+      <button type="button" class="btn sm" id="btnBackupSave">💾 Salvar backup</button>
+      <label class="btn sm ghost" for="backupFileInput">📂 Restaurar backup</label>
+      <input type="file" id="backupFileInput" accept=".json,application/json" hidden>
+    </div>
+  </div>
   <div class="filtros">
     <button class="chip on" data-f="todos">Todos</button>
     <button class="chip" data-f="pendente">Pendentes</button>
@@ -273,6 +286,15 @@
       <div class="f"><label for="ncVal">Valor</label><input id="ncVal" inputmode="decimal" placeholder="10"></div>
     </div>
     <button type="button" class="btn sm" id="btnAddCupom" style="width:100%;margin-bottom:10px">Adicionar cupom</button>
+  </fieldset>
+
+  <fieldset class="backup-cfg">
+    <legend>💾 Backup do histórico e ajustes</legend>
+    <p class="muted" id="cfgBackupStatus" style="margin:0 0 10px">Salve um arquivo de backup para não perder suas vendas, preços e cupons ao trocar de aparelho ou reinstalar o app.</p>
+    <div class="backup-acts" style="margin-bottom:8px">
+      <button type="button" class="btn sm" id="btnCfgBackupSave">💾 Salvar backup</button>
+      <label class="btn sm ghost" for="backupFileInput">📂 Restaurar backup</label>
+    </div>
   </fieldset>
 
   <div class="acoes acoes-1"><button class="btn ghost" id="btnPadrao" type="button">Voltar aos valores padrão</button></div>

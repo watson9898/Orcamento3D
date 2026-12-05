@@ -152,6 +152,13 @@ input[type=range] { width: 100%; accent-color: var(--acc); height: 28px; }
 .tag.v { background: #1F3A29; color: var(--ok); }
 .vazio { text-align: center; color: var(--mut); padding: 40px 10px; }
 
+/* Backup */
+.backup-card { padding: 12px 14px; }
+.backup-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; }
+.backup-head b { font-size: 14px; color: var(--acc2); }
+.backup-acts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.backup-acts .btn { display: flex; align-items: center; justify-content: center; gap: 5px; }
+
 fieldset { border: 1px solid var(--line); border-radius: var(--r); background: var(--card); margin: 12px 0; padding: 12px 14px 4px; }
 legend { padding: 0 6px; color: var(--acc2); font-weight: 700; font-size: 14px; }
 .hint { font-size: 11px; color: var(--mut); margin-top: -2px; }

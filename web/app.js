@@ -28,7 +28,7 @@
     document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
     if (t === 'hist') renderHist();
     if (t === 'ia') renderIaTab();
-    if (t === 'cfg') { renderCfg(); renderCfgCupons(); renderCfgAi(); }
+    if (t === 'cfg') { renderCfg(); renderCfgCupons(); renderCfgAi(); renderBackupStatus(); }
     window.scrollTo(0, 0);
   }
   document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => showTab(b.dataset.t));
@@ -577,8 +577,81 @@
     showTab('novo');
   }
 
+  // ---------- backup ----------
+  function fmtBackupDate(ts) {
+    const d = new Date(ts);
+    return d.toLocaleDateString('pt-BR') + ' às ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  }
+  function renderBackupStatus() {
+    const n = db.hist.length;
+    const vend = db.hist.filter(h => h.status === 'vendido').length;
+    const txt = db.lastBackup
+      ? `Último backup: ${fmtBackupDate(db.lastBackup)} · ${n} orçamento(s), ${vend} vendido(s)`
+      : (n ? `Você tem ${n} orçamento(s) (${vend} vendido(s)). Salve um backup para não perder.` : 'Salve uma cópia para não perder seu histórico de vendas.');
+    if ($('backupStatus')) $('backupStatus').textContent = txt;
+    if ($('cfgBackupStatus')) $('cfgBackupStatus').textContent = txt;
+  }
+  window.onBackupSaved = ok => {
+    if (!ok) return;
+    db.lastBackup = Date.now();
+    window.Store.save(db);
+    renderBackupStatus();
+    toast('Backup salvo com sucesso!');
+  };
+  function salvarBackup() {
+    const now = new Date();
+    const pad = v => String(v).padStart(2, '0');
+    const fname = `Orcamento3D_backup_${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}.json`;
+    const jsonText = JSON.stringify(window.Store.exportBackup(db), null, 2);
+    if (window.Android && Android.saveBackup) {
+      Android.saveBackup(jsonText, fname);
+      return;
+    }
+    const blob = new Blob([jsonText], { type: 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = fname; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+    db.lastBackup = Date.now();
+    window.Store.save(db);
+    renderBackupStatus();
+    toast('Backup salvo: ' + fname);
+  }
+  function restaurarBackupFile(e) {
+    const f = e.target.files[0]; e.target.value = '';
+    if (!f) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = window.Store.parseBackup(reader.result);
+        const res = window.Store.mergeBackup(db, parsed);
+        db = res.db;
+        window.Store.save(db);
+        $('lucro').value = db.cfg.lucroPct;
+        $('trab').value = db.cfg.preparoMin || '';
+        $('pix').value = db.cfg.chavePix || '';
+        setMaterial(material);
+        renderCouponChips();
+        renderHist();
+        renderCfg();
+        renderCfgCupons();
+        renderBackupStatus();
+        update();
+        toast(`Backup restaurado! ${res.total} orçamento(s) (${res.vendidos} vendido(s)).`);
+      } catch (err) {
+        toast(err.message || 'Erro ao restaurar backup');
+      }
+    };
+    reader.onerror = () => toast('Não foi possível ler o arquivo de backup');
+    reader.readAsText(f, 'utf-8');
+  }
+  $('btnBackupSave').onclick = salvarBackup;
+  $('btnCfgBackupSave').onclick = salvarBackup;
+  $('backupFileInput').addEventListener('change', restaurarBackupFile);
+
   // ---------- historico ----------
   function renderHist() {
+    renderBackupStatus();
     const vend = db.hist.filter(h => h.status === 'vendido');
     const rec = vend.reduce((s, h) => s + h.lucro, 0), tot = parseNum(db.cfg.investimento);
     const fat = vend.reduce((s, h) => s + h.preco, 0);
@@ -873,7 +946,7 @@
     }
   };
 
-  const APP_VERSION = 'v1.7';
+  const APP_VERSION = 'v1.8';
   const verEl = $('verBadge');
   if (verEl) verEl.textContent = APP_VERSION + ' · ' + (window.Android ? 'APK' : 'WEB');
 

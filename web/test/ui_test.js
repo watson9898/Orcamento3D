@@ -105,10 +105,20 @@ function writeSampleStl(filePath) {
     check((await ev(`document.querySelector('#dimL').value`)) === '24,3' && (await ev(`document.querySelector('#dimA').value`)) === '1,4', 'arquivo real gcode.3mf: dimensoes extraidas automaticamente');
   }
 
-  // 5) Historico, Ajuda IA e Ajustes (criar cupom novo + chave API IA)
+  // 5) Historico, Backup (exportar + restaurar), Ajuda IA e Ajustes (criar cupom novo + chave API IA)
   await click('#btnSalvar'); await sleep(200);
   await click('.tabs button[data-t="hist"]'); await sleep(200);
   check((await ev(`document.querySelectorAll('.h-item').length`)) === 1, 'salvou 1 orcamento no historico');
+  await click('.h-item button[data-a="vend"]'); await sleep(200);
+  check((await txt('#retVal')) !== 'R$ 0,00', 'marcou orcamento como vendido no historico');
+
+  // Salvar backup JSON pelo botao no Historico
+  await click('#btnBackupSave'); await sleep(600);
+  const bkpFile = fs.readdirSync(OUT).find(f => f.startsWith('Orcamento3D_backup_') && f.endsWith('.json'));
+  const bkpJson = bkpFile ? JSON.parse(fs.readFileSync(path.join(OUT, bkpFile), 'utf8')) : null;
+  check(!!(bkpJson && bkpJson.app === 'Orcamento3D' && bkpJson.data && bkpJson.data.hist.length === 1 && bkpJson.data.hist[0].status === 'vendido'), 'backup JSON valido gerado com historico de vendas -> ' + bkpFile);
+  check((await txt('#backupStatus')).includes('Último backup:'), 'status do ultimo backup atualizado na aba Historico');
+
   await click('.tabs button[data-t="ia"]'); await sleep(200);
   check(!(await ev(`document.querySelector('#iaOnb').hidden`)), 'aba Ajuda IA abre tela de chave API quando nao configurada');
   await click('.tabs button[data-t="cfg"]'); await sleep(200);
@@ -119,6 +129,16 @@ function writeSampleStl(filePath) {
   await click('.tabs button[data-t="cfg"]'); await sleep(200);
   await type('#ncCod', 'NATAL25'); await type('#ncVal', '25'); await click('#btnAddCupom'); await sleep(200);
   check((await txt('#cfgCuponsLista')).includes('NATAL25'), 'novo cupom NATAL25 criado em Ajustes');
+
+  // Simular perda de dados (limpar localStorage) e restaurar backup JSON
+  await ev('localStorage.clear(); location.reload()'); await sleep(800);
+  await click('.tabs button[data-t="hist"]'); await sleep(200);
+  check((await ev(`document.querySelectorAll('.h-item').length`)) === 0, 'apos limpar dados, historico esta vazio');
+  doc = await send('DOM.getDocument');
+  n = await send('DOM.querySelector', { nodeId: doc.root.nodeId, selector: '#backupFileInput' });
+  await send('DOM.setFileInputFiles', { nodeId: n.nodeId, files: [path.resolve(path.join(OUT, bkpFile))] }); await sleep(400);
+  check((await ev(`document.querySelectorAll('.h-item').length`)) === 1 && (await txt('#retVal')) !== 'R$ 0,00', 'restaurar backup recuperou historico de vendas e retorno');
+  await shot('03_historico_backup');
 
   console.log('erros JS na pagina:', errors.length ? errors : 'nenhum');
   ws.close(); ch.kill(); process.exit(fails || errors.length ? 1 : 0);

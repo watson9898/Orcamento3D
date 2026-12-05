@@ -25,6 +25,8 @@ import java.io.File
 class MainActivity : Activity() {
     private lateinit var web: WebView
     private var fileCallback: ValueCallback<Array<Uri>>? = null
+    private var pendingBackupJson: String? = null
+    private var pendingBackupName: String = "Orcamento3D_backup.json"
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -45,6 +47,7 @@ class MainActivity : Activity() {
                 val types = params.acceptTypes ?: emptyArray()
                 val isDriveImage = types.any { it.contains("image/drive") }
                 val isImage = types.any { it.contains("image") }
+                val isJson = types.any { it.contains("json") }
                 return try {
                     if (isDriveImage) {
                         // ACTION_OPEN_DOCUMENT abre o seletor nativo com acesso direto ao Google Drive, Fotos e Arquivos
@@ -57,6 +60,11 @@ class MainActivity : Activity() {
                             .addCategory(Intent.CATEGORY_OPENABLE)
                             .setType("image/*")
                         startActivityForResult(Intent.createChooser(pick, "Escolher foto (Galeria ou Drive)"), REQ_FILE)
+                    } else if (isJson) {
+                        val docJson = Intent(Intent.ACTION_OPEN_DOCUMENT)
+                            .addCategory(Intent.CATEGORY_OPENABLE)
+                            .setType("*/*")
+                        startActivityForResult(Intent.createChooser(docJson, "Escolher backup (.json)"), REQ_FILE)
                     } else {
                         val doc3d = Intent(Intent.ACTION_OPEN_DOCUMENT)
                             .addCategory(Intent.CATEGORY_OPENABLE)
@@ -118,6 +126,26 @@ class MainActivity : Activity() {
             shareFile(base64Pdf, safe, "application/pdf", text)
         }
 
+        @JavascriptInterface
+        fun saveBackup(jsonText: String, fileName: String) {
+            val safe = fileName.replace(Regex("[^a-zA-Z0-9._-]"), "_").ifBlank { "Orcamento3D_backup.json" }
+            pendingBackupJson = jsonText
+            pendingBackupName = safe
+            runOnUiThread {
+                try {
+                    val intent = Intent(Intent.ACTION_CREATE_DOCUMENT)
+                        .addCategory(Intent.CATEGORY_OPENABLE)
+                        .setType("application/json")
+                        .putExtra(Intent.EXTRA_TITLE, safe)
+                    startActivityForResult(intent, REQ_BACKUP_SAVE)
+                } catch (e: ActivityNotFoundException) {
+                    val b64 = Base64.encodeToString(jsonText.toByteArray(Charsets.UTF_8), Base64.NO_WRAP)
+                    shareFile(b64, safe, "application/json", "Backup do histórico — Orçamento 3D")
+                    web.evaluateJavascript("window.onBackupSaved && window.onBackupSaved(true)", null)
+                }
+            }
+        }
+
         private fun shareFile(base64Data: String, fileName: String, mime: String, text: String) {
             val dir = File(cacheDir, "share").apply { mkdirs() }
             val f = File(dir, fileName)
@@ -140,6 +168,20 @@ class MainActivity : Activity() {
             val uri = if (resultCode == RESULT_OK) data?.data else null
             fileCallback?.onReceiveValue(if (uri != null) arrayOf(uri) else null)
             fileCallback = null
+        } else if (requestCode == REQ_BACKUP_SAVE) {
+            val uri = if (resultCode == RESULT_OK) data?.data else null
+            val content = pendingBackupJson
+            pendingBackupJson = null
+            if (uri != null && content != null) {
+                try {
+                    contentResolver.openOutputStream(uri)?.use { out ->
+                        out.write(content.toByteArray(Charsets.UTF_8))
+                    }
+                    web.evaluateJavascript("window.onBackupSaved && window.onBackupSaved(true)", null)
+                } catch (e: Exception) {
+                    Toast.makeText(this, "Erro ao salvar backup: ${e.message}", Toast.LENGTH_LONG).show()
+                }
+            }
         } else super.onActivityResult(requestCode, resultCode, data)
     }
 
@@ -157,5 +199,8 @@ class MainActivity : Activity() {
         web.saveState(outState)
     }
 
-    companion object { private const val REQ_FILE = 7 }
+    companion object {
+        private const val REQ_FILE = 7
+        private const val REQ_BACKUP_SAVE = 8
+    }
 }
