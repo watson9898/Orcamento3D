@@ -370,6 +370,34 @@
     };
   }
 
+  async function extract3mfDim(buf, entries) {
+    const modelKeys = Object.keys(entries).filter(k => /\.model$/i.test(k));
+    if (!modelKeys.length) return null;
+    const b = { minX: Infinity, minY: Infinity, minZ: Infinity, maxX: -Infinity, maxY: -Infinity, maxZ: -Infinity };
+    const vRe = /<vertex\b[^>]*x="([^"]+)"[^>]*y="([^"]+)"[^>]*z="([^"]+)"/gi;
+    let found = false;
+    for (const key of modelKeys) {
+      const xml = await readZipEntry(buf, entries, key);
+      if (!xml || !xml.includes('<vertex')) continue;
+      vRe.lastIndex = 0;
+      let vm;
+      while ((vm = vRe.exec(xml))) {
+        const x = parseFloat(vm[1]), y = parseFloat(vm[2]), z = parseFloat(vm[3]);
+        if (!isFinite(x) || !isFinite(y) || !isFinite(z)) continue;
+        if (x < b.minX) b.minX = x; if (x > b.maxX) b.maxX = x;
+        if (y < b.minY) b.minY = y; if (y > b.maxY) b.maxY = y;
+        if (z < b.minZ) b.minZ = z; if (z > b.maxZ) b.maxZ = z;
+        found = true;
+      }
+    }
+    if (!found) return null;
+    return {
+      x: Math.round((b.maxX - b.minX) * 10) / 10,
+      y: Math.round((b.maxY - b.minY) * 10) / 10,
+      z: Math.round((b.maxZ - b.minZ) * 10) / 10,
+    };
+  }
+
   async function readPrintFile(name, buf, opts) {
     let lower = String(name).toLowerCase();
     // sem extensao conhecida (alguns seletores do Android): reconhece pelo conteudo
@@ -391,9 +419,15 @@
     const previewDataUrl = await extract3mfPreview(buf, entries);
     const si = await readZipEntry(buf, entries, 'Metadata/slice_info.config');
     const r = si && fromSliceInfo(si);
-    if (r) return Object.assign(r, { origem: '3mf', previewDataUrl });
+    if (r) {
+      const dim = await extract3mfDim(buf, entries).catch(() => null);
+      return Object.assign(r, { origem: '3mf', previewDataUrl, dim });
+    }
     const g = Object.keys(entries).find(n => /^Metadata\/plate_\d+\.gcode$/.test(n));
-    if (g) return Object.assign(fromGcodeText(await readZipEntry(buf, entries, g)), { origem: '3mf', previewDataUrl });
+    if (g) {
+      const dim = await extract3mfDim(buf, entries).catch(() => null);
+      return Object.assign(fromGcodeText(await readZipEntry(buf, entries, g)), { origem: '3mf', previewDataUrl, dim });
+    }
     const mesh = await parse3mfMesh(buf, entries, previewDataUrl, opts);
     if (mesh) return mesh;
     throw new Error(MSG_FATIAR);

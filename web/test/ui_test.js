@@ -56,7 +56,9 @@ function writeSampleStl(filePath) {
   let n = await send('DOM.querySelector', { nodeId: doc.root.nodeId, selector: '#arquivo' });
   await send('DOM.setFileInputFiles', { nodeId: n.nodeId, files: [path.resolve(stlPath)] }); await sleep(800);
   check((await txt('#fileInfo')).includes('STL') && (await ev(`!!document.querySelector('#fotoThumb img')`)), 'STL lido automaticamente com previa 3D gerada');
-  check((await ev(`document.querySelector('#tamanho').value`)).includes('4 × 4 × 4 cm'), 'tamanho em cm preenchido automaticamente pelo STL');
+  check((await ev(`document.querySelector('#dimL').value`)) === '4' && (await ev(`document.querySelector('#dimA').value`)) === '4', 'dimensoes L x P x A em cm preenchidas automaticamente pelo STL');
+  check((await txt('#rSpecs')).includes('Dimensões: 4 × 4 × 4 cm'), 'resumo de dimensoes e peso visivel no cartao de resultado');
+  check((await ev(`!!document.querySelector('#fotoDriveInput')`)), 'botao Google Drive / Arquivos presente para foto');
   check(!(await ev(`document.querySelector('#stlOpts').hidden`)), 'painel de material/preenchimento do STL visivel');
   const g15 = await ev(`document.querySelector('#gramas').value`);
   await ev(`(()=>{const e=document.querySelector('#stlInfill'); e.value='50'; e.dispatchEvent(new Event('change',{bubbles:true}))})()`); await sleep(150);
@@ -100,6 +102,7 @@ function writeSampleStl(filePath) {
     doc = await send('DOM.getDocument'); n = await send('DOM.querySelector', { nodeId: doc.root.nodeId, selector: '#arquivo' });
     await send('DOM.setFileInputFiles', { nodeId: n.nodeId, files: [path.resolve(REAL)] }); await sleep(800);
     check((await ev(`document.querySelector('#gramas').value`)) === '72,26', 'arquivo real 3mf: peso 72,26 g');
+    check((await ev(`document.querySelector('#dimL').value`)) === '24,3' && (await ev(`document.querySelector('#dimA').value`)) === '1,4', 'arquivo real gcode.3mf: dimensoes extraidas automaticamente');
   }
 
   // 5) Historico, Ajuda IA e Ajustes (criar cupom novo + chave API IA)

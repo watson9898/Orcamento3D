@@ -50,7 +50,7 @@
       $('btnRemFoto').hidden = true;
     }
   }
-  $('fotoInput').addEventListener('change', e => {
+  function handleFotoFile(e) {
     const f = e.target.files[0]; e.target.value = '';
     if (!f) return;
     const reader = new FileReader();
@@ -67,11 +67,14 @@
         const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
         cv.getContext('2d').drawImage(img, 0, 0, w, h);
         setPreview(cv.toDataURL('image/jpeg', 0.88), 'Foto selecionada: ' + f.name);
+        toast('Foto anexada ao orçamento!');
       };
       img.src = reader.result;
     };
     reader.readAsDataURL(f);
-  });
+  }
+  $('fotoInput').addEventListener('change', handleFotoFile);
+  $('fotoDriveInput').addEventListener('change', handleFotoFile);
   $('btnRemFoto').onclick = () => setPreview(null);
 
   // ---------- material e preco/kg ----------
@@ -153,17 +156,20 @@
   };
 
   // ---------- orcamento ----------
-  const campos = ['cliente', 'fone', 'peca', 'tamanho', 'gramas', 'hh', 'mm', 'qtd', 'trab', 'extras', 'prazo', 'pix', 'precoManual'];
-  function fmtDimCm(d) {
-    if (!d) return '';
-    const cm = v => String(Math.round((v / 10) * 10) / 10).replace('.', ',');
-    return `${cm(d.x)} × ${cm(d.y)} × ${cm(d.z)} cm`;
+  const campos = ['cliente', 'fone', 'peca', 'dimL', 'dimP', 'dimA', 'gramas', 'hh', 'mm', 'qtd', 'trab', 'extras', 'prazo', 'pix', 'precoManual'];
+  const cmStr = mm => String(Math.round((mm / 10) * 10) / 10).replace('.', ',');
+  function formatDims(l, p, a) {
+    const parts = [l, p, a].map(parseNum);
+    if (!parts.some(v => v > 0)) return '';
+    return parts.map(v => v > 0 ? num(v) : '—').join(' × ') + ' cm';
   }
   function readJob() {
     const v = id => $(id).value;
+    const dimL = parseNum(v('dimL')), dimP = parseNum(v('dimP')), dimA = parseNum(v('dimA'));
     return {
       cliente: v('cliente').trim(), fone: v('fone').trim(), peca: v('peca').trim(),
-      tamanho: v('tamanho').trim(),
+      dimL, dimP, dimA,
+      tamanho: formatDims(dimL, dimP, dimA),
       prazo: Math.round(parseNum(v('prazo'))), pix: v('pix').trim(),
       material,
       precoKg: parseNum(v('precoKg')),
@@ -205,6 +211,12 @@
     $('rLucro').textContent = ok ? fmtBRL(q.lucro) : '—';
     $('rLucro').className = 'res-l' + (ok && q.lucro < 0 ? ' neg' : '');
     $('rGanho').textContent = ok && job.horasTrabalho > 0 ? 'total no bolso: ' + fmtBRL(q.ganhoTotal) : '';
+    const specParts = [];
+    if (job.tamanho) specParts.push('Dimensões: ' + job.tamanho);
+    if (job.gramas > 0) specParts.push('Peso: ' + Math.round(job.gramas) + ' g');
+    if (job.material) specParts.push('Material: ' + job.material);
+    $('rSpecs').hidden = !ok || !specParts.length;
+    $('rSpecs').textContent = specParts.join('  ·  ');
     $('rCusto').textContent = fmtBRL(q.custo);
     $('btnResetPreco').hidden = !q.precoEditado;
 
@@ -275,16 +287,21 @@
       if (r.previewDataUrl) {
         setPreview(r.previewDataUrl, r.origem === 'stl' ? 'Prévia 3D gerada do STL (você pode trocar por uma foto)' : 'Imagem extraída do arquivo 3MF');
       }
+      if (r.dim) {
+        $('dimL').value = cmStr(r.dim.x);
+        $('dimP').value = cmStr(r.dim.y);
+        $('dimA').value = cmStr(r.dim.z);
+      }
       if (r.estimado && r.dim) {
         const d = r.dim;
         const tag = r.origem === 'stl' ? 'STL' : '3MF';
-        $('tamanho').value = fmtDimCm(d);
-        box.innerHTML = `✓ ${esc(f.name)} (${tag} · ${esc(mat)} ${infillPct}%)<br>${num(r.gramas)} g · ${fmtH(r.horas)} estimados · ${d.x} × ${d.y} × ${d.z} mm`;
-        $('stlDimTx').textContent = `${d.x} × ${d.y} × ${d.z} mm · ${num(r.volCm3)} cm³`;
+        box.innerHTML = `✓ ${esc(f.name)} (${tag} · ${esc(mat)} ${infillPct}%)<br>${num(r.gramas)} g · ${fmtH(r.horas)} estimados · ${cmStr(d.x)} × ${cmStr(d.y)} × ${cmStr(d.z)} cm`;
+        $('stlDimTx').textContent = `${cmStr(d.x)} × ${cmStr(d.y)} × ${cmStr(d.z)} cm · ${num(r.volCm3)} cm³`;
         $('stlOpts').hidden = false;
       } else {
         const cores = (r.filamentos || []).map(x => x.cor ? `<span class="dot" style="background:${esc(x.cor)}"></span>` : '').join('');
-        box.innerHTML = `✓ ${esc(f.name)}<br>${num(r.gramas)} g · ${fmtH(r.horas)} · ${r.placas} placa${r.placas > 1 ? 's' : ''} ${cores}`;
+        const dimTxt = r.dim ? ` · ${cmStr(r.dim.x)} × ${cmStr(r.dim.y)} × ${cmStr(r.dim.z)} cm` : '';
+        box.innerHTML = `✓ ${esc(f.name)}<br>${num(r.gramas)} g · ${fmtH(r.horas)} · ${r.placas} placa${r.placas > 1 ? 's' : ''}${dimTxt} ${cores}`;
       }
       update();
       toast('Arquivo lido e orçamento calculado!');
@@ -300,7 +317,7 @@
     L.push('*' + (c.nomeNegocio ? 'Orçamento — ' + c.nomeNegocio : 'Orçamento de Impressão 3D') + '*');
     L.push('Produto: ' + (job.peca || 'Peça personalizada'));
     if (job.material) L.push('Material: ' + job.material);
-    if (job.tamanho) L.push('Tamanho aproximado: ' + job.tamanho);
+    if (job.tamanho) L.push('Dimensões (L × P × A): ' + job.tamanho);
     if (job.gramas > 0) L.push('Peso aproximado: ' + Math.round(job.gramas) + ' g' + (q.qtd > 1 ? ' (cada)' : ''));
     if (q.qtd > 1) L.push('Quantidade: ' + q.qtd + ' un. (' + fmtBRL(q.precoUnit) + ' cada)');
     if (q.desconto > 0 && q.precoCalc > q.preco) {
@@ -415,9 +432,9 @@
       y += boxH + 34;
     }
 
-    // Especificacoes transparentes da peca (Tamanho, Peso, Material, Prazo/Qtd)
+    // Especificacoes transparentes da peca (Dimensoes, Peso, Material, Prazo/Qtd)
     const specs = [];
-    if (job.tamanho) specs.push(['Tamanho aproximado', job.tamanho]);
+    if (job.tamanho) specs.push(['Dimensões (L × P × A)', job.tamanho]);
     if (job.gramas > 0) specs.push(['Peso aproximado', Math.round(job.gramas) + ' g' + (q.qtd > 1 ? ' (cada)' : '')]);
     if (job.material) specs.push(['Material', job.material]);
     if (q.qtd > 1) specs.push(['Quantidade', q.qtd + ' unidades']);
@@ -544,7 +561,9 @@
   function abrir(h) {
     const j = h.job, t = Math.round(j.horas * 60);
     Object.assign($('cliente'), { value: j.cliente || '' }); $('fone').value = j.fone || ''; $('peca').value = j.peca || '';
-    $('tamanho').value = j.tamanho || '';
+    $('dimL').value = j.dimL ? num(j.dimL) : '';
+    $('dimP').value = j.dimP ? num(j.dimP) : '';
+    $('dimA').value = j.dimA ? num(j.dimA) : '';
     $('gramas').value = j.gramas ? num(j.gramas) : ''; $('hh').value = Math.floor(t / 60) || ''; $('mm').value = t % 60 || '';
     $('qtd').value = j.qtd || 1;
     $('trab').value = Math.round((j.horasTrabalho || 0) * 60) || ''; $('extras').value = j.extras ? num(j.extras) : '';
@@ -854,7 +873,7 @@
     }
   };
 
-  const APP_VERSION = 'v1.5';
+  const APP_VERSION = 'v1.6';
   const verEl = $('verBadge');
   if (verEl) verEl.textContent = APP_VERSION + ' · ' + (window.Android ? 'APK' : 'WEB');
 

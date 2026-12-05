@@ -42,12 +42,28 @@ class MainActivity : Activity() {
             override fun onShowFileChooser(view: WebView, cb: ValueCallback<Array<Uri>>, params: FileChooserParams): Boolean {
                 fileCallback?.onReceiveValue(null)
                 fileCallback = cb
-                val isImage = params.acceptTypes?.any { it.contains("image") } == true
-                val pick = Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE)
-                    .setType(if (isImage) "image/*" else "*/*")
-                val title = if (isImage) "Escolher foto da peça" else "Arquivo 3D (.stl, .3mf, .gcode)"
+                val types = params.acceptTypes ?: emptyArray()
+                val isDriveImage = types.any { it.contains("image/drive") }
+                val isImage = types.any { it.contains("image") }
                 return try {
-                    startActivityForResult(Intent.createChooser(pick, title), REQ_FILE); true
+                    if (isDriveImage) {
+                        // ACTION_OPEN_DOCUMENT abre o seletor nativo com acesso direto ao Google Drive, Fotos e Arquivos
+                        val doc = Intent(Intent.ACTION_OPEN_DOCUMENT)
+                            .addCategory(Intent.CATEGORY_OPENABLE)
+                            .setType("image/*")
+                        startActivityForResult(doc, REQ_FILE)
+                    } else if (isImage) {
+                        val pick = Intent(Intent.ACTION_GET_CONTENT)
+                            .addCategory(Intent.CATEGORY_OPENABLE)
+                            .setType("image/*")
+                        startActivityForResult(Intent.createChooser(pick, "Escolher foto (Galeria ou Drive)"), REQ_FILE)
+                    } else {
+                        val doc3d = Intent(Intent.ACTION_OPEN_DOCUMENT)
+                            .addCategory(Intent.CATEGORY_OPENABLE)
+                            .setType("*/*")
+                        startActivityForResult(Intent.createChooser(doc3d, "Arquivo 3D (.stl, .3mf, .gcode)"), REQ_FILE)
+                    }
+                    true
                 } catch (e: ActivityNotFoundException) {
                     fileCallback = null; false
                 }
