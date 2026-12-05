@@ -15,6 +15,10 @@ input, button, select { font: inherit; color: inherit; }
 .brand { display: flex; align-items: center; gap: 10px; font-size: 22px; letter-spacing: -.3px; }
 .brand img { width: 32px; height: 32px; }
 .brand b { color: var(--acc); }
+.ver-badge {
+  font-size: 11px; font-weight: 700; letter-spacing: .3px; padding: 3px 8px; border-radius: 999px;
+  background: #2F2519; color: var(--acc2); border: 1px solid #5A4325;
+}
 .top-sub { color: var(--mut); font-size: 12px; text-align: right; }
 
 main { max-width: 640px; margin: 0 auto; padding: 0 14px; }

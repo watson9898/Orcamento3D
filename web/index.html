@@ -15,7 +15,7 @@
 </head>
 <body>
 <header class="top">
-  <div class="brand"><img src="icon.svg" alt=""><span>Orça<b>3D</b></span></div>
+  <div class="brand"><img src="icon.svg" alt=""><span>Orça<b>3D</b></span><span class="ver-badge" id="verBadge">v1.4</span></div>
   <div class="top-sub" id="topSub">Orçamento de impressão 3D</div>
 </header>
 
@@ -30,25 +30,15 @@
   <div class="file-info" id="fileInfo" hidden></div>
   <div class="card stl-opts" id="stlOpts" hidden>
     <div class="stl-opts-head"><b>Ajuste rápido do STL</b><span class="muted" id="stlDimTx"></span></div>
-    <div class="row2">
-      <div class="f" style="margin:0"><label for="stlMat">Material</label>
-        <select id="stlMat">
-          <option value="PLA" selected>PLA (1,24 g/cm³)</option>
-          <option value="PETG">PETG (1,27 g/cm³)</option>
-          <option value="ABS">ABS (1,04 g/cm³)</option>
-          <option value="TPU">TPU (1,21 g/cm³)</option>
-        </select>
-      </div>
-      <div class="f" style="margin:0"><label for="stlInfill">Preenchimento</label>
-        <select id="stlInfill">
-          <option value="10">10% (leve)</option>
-          <option value="15" selected>15% (padrão)</option>
-          <option value="20">20% (reforçado)</option>
-          <option value="30">30% (forte)</option>
-          <option value="50">50% (muito forte)</option>
-          <option value="100">100% (maciço)</option>
-        </select>
-      </div>
+    <div class="f" style="margin:0"><label for="stlInfill">Preenchimento do STL</label>
+      <select id="stlInfill">
+        <option value="10">10% (leve)</option>
+        <option value="15" selected>15% (padrão)</option>
+        <option value="20">20% (reforçado)</option>
+        <option value="30">30% (forte)</option>
+        <option value="50">50% (muito forte)</option>
+        <option value="100">100% (maciço)</option>
+      </select>
     </div>
   </div>
 
@@ -69,16 +59,28 @@
   </div>
 
   <div class="card">
+    <div class="row2" style="align-items:end">
+      <div class="f">
+        <label>Filamento usado</label>
+        <div class="canais" id="matChips">
+          <button type="button" class="chip on" data-mat="PLA">PLA</button>
+          <button type="button" class="chip" data-mat="PETG">PETG</button>
+          <button type="button" class="chip" data-mat="ABS">ABS</button>
+          <button type="button" class="chip" data-mat="TPU">TPU</button>
+        </div>
+      </div>
+      <div class="f"><label for="precoKg">Preço do rolo 1 kg (R$)</label><input id="precoKg" inputmode="decimal" placeholder="66,67"></div>
+    </div>
+    <div class="row3">
+      <div class="f"><label for="gramas">Peso da peça (g)</label><input id="gramas" inputmode="decimal" placeholder="0"></div>
+      <div class="f"><label for="hh">Tempo (horas)</label><input id="hh" inputmode="numeric" placeholder="0"></div>
+      <div class="f"><label for="mm">Minutos</label><input id="mm" inputmode="numeric" placeholder="0"></div>
+    </div>
     <div class="row2">
       <div class="f"><label for="cliente">Cliente</label><input id="cliente" placeholder="Nome do cliente" autocomplete="off"></div>
       <div class="f"><label for="fone">WhatsApp (opcional)</label><input id="fone" inputmode="tel" placeholder="(11) 91234-5678"></div>
     </div>
     <div class="f"><label for="peca">Peça / Produto</label><input id="peca" placeholder="Ex.: suporte de headset" autocomplete="off"></div>
-    <div class="row3">
-      <div class="f"><label for="gramas">Peso (g)</label><input id="gramas" inputmode="decimal" placeholder="0"></div>
-      <div class="f"><label for="hh">Horas</label><input id="hh" inputmode="numeric" placeholder="0"></div>
-      <div class="f"><label for="mm">Minutos</label><input id="mm" inputmode="numeric" placeholder="0"></div>
-    </div>
     <div class="row3">
       <div class="f"><label for="qtd">Quantidade</label><input id="qtd" inputmode="numeric" value="1"></div>
       <div class="f"><label for="trab">Preparo/acab. (min)</label><input id="trab" inputmode="numeric" value="15" placeholder="0"></div>

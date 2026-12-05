@@ -1,5 +1,5 @@
 // Cache offline da versao web
-const VERSION = 'orca3d-v4';
+const VERSION = 'orca3d-v6';
 const FILES = ['./', 'index.html', 'style.css', 'calc.js', 'parse.js', 'pdf.js', 'ai.js', 'store.js', 'app.js', 'icon.svg', 'manifest.webmanifest'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener('activate', e => {

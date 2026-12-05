@@ -25,6 +25,14 @@
     validadeDias: 7,
   };
 
+  // Consumo medio real na Bambu Lab A1 por material (mesa aquecida + hotend)
+  const FILAMENT_PRESETS = {
+    PLA:  { nome: 'PLA',  kwhPorHora: 0.15, precoKgPadrao: 66.67 },
+    PETG: { nome: 'PETG', kwhPorHora: 0.18, precoKgPadrao: 95.00 },
+    ABS:  { nome: 'ABS',  kwhPorHora: 0.22, precoKgPadrao: 110.00 },
+    TPU:  { nome: 'TPU',  kwhPorHora: 0.13, precoKgPadrao: 130.00 },
+  };
+
   // Canais de venda rapidos (taxas medias Brasil 2025/2026)
   const CHANNELS = {
     direto: { nome: 'Direto', taxaPlataforma: 0, taxaFixa: 0 },
@@ -91,19 +99,24 @@
 
     const gramas = parseNum(job.gramas), horas = parseNum(job.horas);
     const qtd = Math.max(1, Math.round(parseNum(job.qtd) || 1));
-    const precoGrama = parseNum(c.filPreco) / Math.max(1, parseNum(c.filRolos) * parseNum(c.filGramasRolo));
+    const precoKgJob = parseNum(job.precoKg);
+    const precoGrama = precoKgJob > 0
+      ? precoKgJob / 1000
+      : parseNum(c.filPreco) / Math.max(1, parseNum(c.filRolos) * parseNum(c.filGramasRolo));
+    const matPreset = job.material && FILAMENT_PRESETS[job.material];
+    const kwhHora = parseNum(job.kwhPorHora) || (matPreset ? matPreset.kwhPorHora : parseNum(c.kwhPorHora));
     const maqHora = parseNum(c.impPreco) / Math.max(1, parseNum(c.impVidaHoras)) + parseNum(c.manutHora);
     const falha = Math.min(parseNum(c.falhaPct), 90) / 100;
 
     const fil = gramas * precoGrama * qtd;
-    const ene = horas * parseNum(c.kwhPorHora) * parseNum(c.tarifaKwh) * qtd;
+    const ene = horas * kwhHora * parseNum(c.tarifaKwh) * qtd;
     const maq = horas * maqHora * qtd;
     const resFalha = (fil + ene + maq) * (1 / (1 - falha) - 1);
     const trab = parseNum(job.horasTrabalho) * parseNum(c.valorHora);
     const extras = parseNum(job.extras);
 
     const itens = [
-      { nome: 'Filamento', valor: fil },
+      { nome: 'Filamento' + (job.material ? ' (' + job.material + ')' : ''), valor: fil },
       { nome: 'Energia', valor: ene },
       { nome: 'Desgaste da impressora', valor: maq },
       { nome: 'Reserva p/ falhas', valor: resFalha },
@@ -150,7 +163,7 @@
     };
   }
 
-  const api = { DEFAULTS, CHANNELS, DEFAULT_COUPONS, parseNum, fmtBRL, findCoupon, marketBenchmark, calcQuote };
+  const api = { DEFAULTS, FILAMENT_PRESETS, CHANNELS, DEFAULT_COUPONS, parseNum, fmtBRL, findCoupon, marketBenchmark, calcQuote };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Calc = api;
 })(this);

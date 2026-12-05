@@ -1,7 +1,7 @@
 // Telas do Orca3D
 (function () {
   'use strict';
-  const { calcQuote, parseNum, fmtBRL, findCoupon, DEFAULTS, CHANNELS, DEFAULT_COUPONS } = window.Calc;
+  const { calcQuote, parseNum, fmtBRL, findCoupon, DEFAULTS, FILAMENT_PRESETS, CHANNELS, DEFAULT_COUPONS } = window.Calc;
   const $ = id => document.getElementById(id);
   let db = window.Store.load();
   let lastFile = null;      // info do ultimo arquivo lido
@@ -9,6 +9,7 @@
   let editId = null;        // orcamento do historico sendo reaberto
   let filtro = 'todos';
   let canal = 'direto';
+  let material = 'PLA';
   let activeCoupon = null;  // objeto { codigo, tipo, valor }
 
   const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -73,6 +74,33 @@
   });
   $('btnRemFoto').onclick = () => setPreview(null);
 
+  // ---------- material e preco/kg ----------
+  function defaultPrecoKg(mat) {
+    if (db.precosKg && db.precosKg[mat] > 0) return db.precosKg[mat];
+    if (mat === 'PLA') {
+      return Math.round((parseNum(db.cfg.filPreco) / Math.max(1, parseNum(db.cfg.filRolos) * parseNum(db.cfg.filGramasRolo)) * 1000) * 100) / 100;
+    }
+    return (FILAMENT_PRESETS && FILAMENT_PRESETS[mat] && FILAMENT_PRESETS[mat].precoKgPadrao) || 95;
+  }
+  function setMaterial(mat, customPrecoKg) {
+    material = FILAMENT_PRESETS && FILAMENT_PRESETS[mat] ? mat : 'PLA';
+    document.querySelectorAll('#matChips .chip').forEach(b => b.classList.toggle('on', b.dataset.mat === material));
+    const pkg = customPrecoKg > 0 ? customPrecoKg : defaultPrecoKg(material);
+    $('precoKg').value = num(pkg);
+    if (lastFile && lastFile.estimado && !lastFile.manualOverride) recalcFromStlOpts();
+    else update();
+  }
+  document.querySelectorAll('#matChips .chip').forEach(b => b.onclick = () => setMaterial(b.dataset.mat));
+  $('precoKg').addEventListener('input', () => {
+    const v = parseNum($('precoKg').value);
+    if (v > 0) {
+      db.precosKg = db.precosKg || {};
+      db.precosKg[material] = v;
+      window.Store.save(db);
+    }
+    update();
+  });
+
   // ---------- canais ----------
   function setCanal(ch) {
     canal = CHANNELS[ch] ? ch : 'direto';
@@ -131,6 +159,8 @@
     return {
       cliente: v('cliente').trim(), fone: v('fone').trim(), peca: v('peca').trim(),
       prazo: Math.round(parseNum(v('prazo'))), pix: v('pix').trim(),
+      material,
+      precoKg: parseNum(v('precoKg')),
       gramas: parseNum(v('gramas')),
       horas: parseNum(v('hh')) + parseNum(v('mm')) / 60,
       qtd: Math.max(1, Math.round(parseNum(v('qtd')) || 1)),
@@ -196,13 +226,16 @@
     else if (q.minimoAplicado) av.push('Pedido mínimo aplicado: ' + fmtBRL(db.cfg.minimo) + '. Ajuste em Ajustes.');
     $('rAviso').hidden = !av.length; $('rAviso').textContent = av.join(' ');
   }
-  campos.forEach(id => $(id).addEventListener('input', update));
+  campos.forEach(id => $(id).addEventListener('input', () => {
+    if ((id === 'gramas' || id === 'hh' || id === 'mm') && lastFile) lastFile.manualOverride = true;
+    update();
+  }));
   $('lucro').addEventListener('input', update);
   $('btnResetPreco').onclick = () => { $('precoManual').value = ''; update(); };
 
   function recalcFromStlOpts() {
     if (!lastFile || !lastFile.estimado || !window.Parse || !window.Parse.estimateFromGeometry) return;
-    const mat = $('stlMat').value || 'PLA';
+    const mat = material || 'PLA';
     const infillPct = Number($('stlInfill').value || 15);
     const est = window.Parse.estimateFromGeometry(lastFile.volCm3, lastFile.areaCm2, { material: mat, infillPct });
     lastFile.gramas = est.gramas;
@@ -217,7 +250,6 @@
     $('fileInfo').innerHTML = `✓ ${esc(lastFile.nome)} (${tag} · ${esc(mat)} ${infillPct}%)<br>${num(est.gramas)} g · ${fmtH(est.horas)} estimados · ${d.x} × ${d.y} × ${d.z} mm`;
     update();
   }
-  $('stlMat').addEventListener('change', recalcFromStlOpts);
   $('stlInfill').addEventListener('change', recalcFromStlOpts);
 
   $('arquivo').addEventListener('change', async e => {
@@ -226,7 +258,7 @@
     const box = $('fileInfo'); box.hidden = false; box.className = 'file-info'; box.textContent = 'Analisando ' + f.name + '…';
     $('stlOpts').hidden = true;
     try {
-      const mat = $('stlMat').value || 'PLA';
+      const mat = material || 'PLA';
       const infillPct = Number($('stlInfill').value || 15);
       const r = await window.Parse.readPrintFile(f.name, await f.arrayBuffer(), { material: mat, infillPct });
       lastFile = { nome: f.name, material: mat, infillPct, ...r };
@@ -481,6 +513,7 @@
     $('fileInfo').hidden = true; $('stlOpts').hidden = true; lastFile = null; editId = null;
     setPreview(null);
     applyCouponCode('', true);
+    setMaterial(material);
     setCanal('direto');
   }
   function abrir(h) {
@@ -492,8 +525,9 @@
     $('prazo').value = j.prazo || ''; $('pix').value = j.pix || db.cfg.chavePix || '';
     $('precoManual').value = j.precoManual ? num(j.precoManual) : '';
     $('lucro').value = j.lucroPct != null ? j.lucroPct : db.cfg.lucroPct;
-    $('fileInfo').hidden = true; editId = h.id;
+    $('fileInfo').hidden = true; $('stlOpts').hidden = true; lastFile = null; editId = h.id;
     applyCouponCode(j.cupom || '', true);
+    setMaterial(j.material || 'PLA', j.precoKg);
     setCanal(j.canal || 'direto');
     showTab('novo');
   }
@@ -627,6 +661,7 @@
     if (ok) {
       lines.push('ORÇAMENTO ATUAL NA TELA:');
       lines.push(`- Peça: ${job.peca || 'Não informada'} | Cliente: ${job.cliente || 'Não informado'} | Qtd: ${q.qtd}`);
+      lines.push(`- Material: ${job.material || 'PLA'} (rolo R$ ${num(job.precoKg || defaultPrecoKg(job.material || 'PLA'))}/kg)`);
       lines.push(`- Peso: ${num(job.gramas)} g | Tempo impressão: ${fmtH(job.horas)} | Preparo: ${Math.round(job.horasTrabalho * 60)} min | Extras: ${fmtBRL(job.extras)}`);
       if (lastFile && lastFile.dim) {
         lines.push(`- Arquivo 3D: ${lastFile.nome} (${lastFile.origem}, ${lastFile.material || 'PLA'}, preenchimento ${lastFile.infillPct || 15}%, dimensões ${lastFile.dim.x}×${lastFile.dim.y}×${lastFile.dim.z} mm, volume ${lastFile.volCm3} cm³)`);
@@ -793,9 +828,14 @@
     }
   };
 
+  const APP_VERSION = 'v1.4';
+  const verEl = $('verBadge');
+  if (verEl) verEl.textContent = APP_VERSION + ' · ' + (window.Android ? 'APK' : 'WEB');
+
   $('lucro').value = db.cfg.lucroPct;
   $('trab').value = db.cfg.preparoMin || '';
   $('pix').value = db.cfg.chavePix || '';
+  setMaterial('PLA');
   renderCouponChips();
   update();
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
