@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- Sem permissao nenhuma: tudo roda offline e os orcamentos ficam so no aparelho -->
+    <!-- Internet usada apenas quando o usuario aciona o Agente IA com a propria chave API -->
+    <uses-permission android:name="android.permission.INTERNET" />
     <queries>
         <intent>
             <action android:name="android.intent.action.VIEW" />

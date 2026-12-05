@@ -202,7 +202,27 @@
     }
   }
 
-  function parseStl(buf) {
+  const MATERIALS = {
+    PLA:  { nome: 'PLA',  densidade: 1.24, gPorHora: 36 },
+    PETG: { nome: 'PETG', densidade: 1.27, gPorHora: 28 },
+    ABS:  { nome: 'ABS',  densidade: 1.04, gPorHora: 30 },
+    TPU:  { nome: 'TPU',  densidade: 1.21, gPorHora: 16 },
+  };
+
+  function estimateFromGeometry(volCm3, areaCm2, opts) {
+    const o = opts || {};
+    const infill = Math.max(0, Math.min(100, o.infillPct != null ? Number(o.infillPct) : 15)) / 100;
+    const mat = MATERIALS[o.material] || MATERIALS.PLA;
+    const wallVol = areaCm2 * 0.12; // ~1,2 mm de paredes/topo/base
+    const interior = Math.max(0, volCm3 - wallVol);
+    const effectiveVol = volCm3 > 0 ? Math.min(volCm3, wallVol + interior * infill) : areaCm2 * 0.12;
+    const gramas = Math.max(1, Math.round(effectiveVol * mat.densidade * 100) / 100);
+    // Bambu Lab A1: taxa por material + ~7 min calibracao/aquecimento
+    const horas = Math.max(0.15, Math.round((gramas / mat.gPorHora + 0.12) * 100) / 100);
+    return { gramas, horas };
+  }
+
+  function parseStl(buf, opts) {
     let vol6 = 0, area = 0, triCount = 0;
     const b = { minX: Infinity, minY: Infinity, minZ: Infinity, maxX: -Infinity, maxY: -Infinity, maxZ: -Infinity };
     const sample = [];
@@ -271,21 +291,86 @@
       y: Math.round((b.maxY - b.minY) * 10) / 10,
       z: Math.round((b.maxZ - b.minZ) * 10) / 10,
     };
-    // Estimativa FDM real (paredes ~1,2 mm + 15% preenchimento interno, PLA 1,24 g/cm3)
-    const wallVol = areaCm2 * 0.12;
-    const interior = Math.max(0, volCm3 - wallVol);
-    const effectiveVol = volCm3 > 0 ? Math.min(volCm3, wallVol + interior * 0.15) : areaCm2 * 0.12;
-    const gramas = Math.max(1, Math.round(effectiveVol * 1.24 * 100) / 100);
-    // Estimativa de tempo na Bambu Lab A1 (~36 g/h + 7 min calibracao/aquecimento)
-    const horas = Math.max(0.15, Math.round((gramas / 36 + 0.12) * 100) / 100);
+    const est = estimateFromGeometry(volCm3, areaCm2, opts);
     const previewDataUrl = renderStlPreview(sample, b);
     return {
-      gramas, horas, placas: 1, filamentos: [], origem: 'stl', estimado: true,
-      dim, volCm3: Math.round(volCm3 * 10) / 10, previewDataUrl,
+      gramas: est.gramas, horas: est.horas, placas: 1, filamentos: [], origem: 'stl', estimado: true,
+      dim, volCm3: Math.round(volCm3 * 10) / 10, areaCm2: Math.round(areaCm2 * 10) / 10, previewDataUrl,
     };
   }
 
-  async function readPrintFile(name, buf) {
+  // Leitura de malha 3D de arquivos .3mf nao fatiados (3D/*.model)
+  async function parse3mfMesh(buf, entries, existingPreview, opts) {
+    const modelKeys = Object.keys(entries).filter(k => /\.model$/i.test(k));
+    if (!modelKeys.length) return null;
+    let vol6 = 0, area = 0, triCount = 0;
+    const b = { minX: Infinity, minY: Infinity, minZ: Infinity, maxX: -Infinity, maxY: -Infinity, maxZ: -Infinity };
+    const sample = [];
+    const vRe = /<vertex\b[^>]*x="([^"]+)"[^>]*y="([^"]+)"[^>]*z="([^"]+)"/gi;
+    const tRe = /<triangle\b[^>]*v1="(\d+)"[^>]*v2="(\d+)"[^>]*v3="(\d+)"/gi;
+
+    for (const key of modelKeys) {
+      const xml = await readZipEntry(buf, entries, key);
+      if (!xml || !xml.includes('<triangle')) continue;
+      const meshes = xml.match(/<mesh\b[\s\S]*?<\/mesh>/gi) || [xml];
+      for (const mesh of meshes) {
+        const verts = [];
+        vRe.lastIndex = 0;
+        let vm;
+        while ((vm = vRe.exec(mesh))) {
+          verts.push(parseFloat(vm[1]), parseFloat(vm[2]), parseFloat(vm[3]));
+        }
+        if (!verts.length) continue;
+        const tris = [];
+        tRe.lastIndex = 0;
+        let tm;
+        while ((tm = tRe.exec(mesh))) {
+          tris.push(parseInt(tm[1], 10), parseInt(tm[2], 10), parseInt(tm[3], 10));
+        }
+        const n = Math.floor(tris.length / 3);
+        const step = Math.max(1, Math.ceil(n / 12000));
+        for (let i = 0; i < n; i++) {
+          const i1 = tris[i * 3] * 3, i2 = tris[i * 3 + 1] * 3, i3 = tris[i * 3 + 2] * 3;
+          if (i1 + 2 >= verts.length || i2 + 2 >= verts.length || i3 + 2 >= verts.length) continue;
+          const x1 = verts[i1], y1 = verts[i1 + 1], z1 = verts[i1 + 2];
+          const x2 = verts[i2], y2 = verts[i2 + 1], z2 = verts[i2 + 2];
+          const x3 = verts[i3], y3 = verts[i3 + 1], z3 = verts[i3 + 2];
+          if (x1 < b.minX) b.minX = x1; if (x1 > b.maxX) b.maxX = x1;
+          if (y1 < b.minY) b.minY = y1; if (y1 > b.maxY) b.maxY = y1;
+          if (z1 < b.minZ) b.minZ = z1; if (z1 > b.maxZ) b.maxZ = z1;
+          if (x2 < b.minX) b.minX = x2; if (x2 > b.maxX) b.maxX = x2;
+          if (y2 < b.minY) b.minY = y2; if (y2 > b.maxY) b.maxY = y2;
+          if (z2 < b.minZ) b.minZ = z2; if (z2 > b.maxZ) b.maxZ = z2;
+          if (x3 < b.minX) b.minX = x3; if (x3 > b.maxX) b.maxX = x3;
+          if (y3 < b.minY) b.minY = y3; if (y3 > b.maxY) b.maxY = y3;
+          if (z3 < b.minZ) b.minZ = z3; if (z3 > b.maxZ) b.maxZ = z3;
+          vol6 += x1 * (y2 * z3 - z2 * y3) - y1 * (x2 * z3 - z2 * x3) + z1 * (x2 * y3 - y2 * x3);
+          const ux = x2 - x1, uy = y2 - y1, uz = z2 - z1;
+          const vx = x3 - x1, vy = y3 - y1, vz = z3 - z1;
+          const cx = uy * vz - uz * vy, cy = uz * vx - ux * vz, cz = ux * vy - uy * vx;
+          area += 0.5 * Math.hypot(cx, cy, cz);
+          if (i % step === 0 && sample.length < 135000) sample.push(x1, y1, z1, x2, y2, z2, x3, y3, z3);
+          triCount++;
+        }
+      }
+    }
+    if (!triCount) return null;
+    const volCm3 = Math.abs(vol6) / 6000;
+    const areaCm2 = area / 100;
+    const dim = {
+      x: Math.round((b.maxX - b.minX) * 10) / 10,
+      y: Math.round((b.maxY - b.minY) * 10) / 10,
+      z: Math.round((b.maxZ - b.minZ) * 10) / 10,
+    };
+    const est = estimateFromGeometry(volCm3, areaCm2, opts);
+    const previewDataUrl = existingPreview || renderStlPreview(sample, b);
+    return {
+      gramas: est.gramas, horas: est.horas, placas: 1, filamentos: [], origem: '3mf-mesh', estimado: true,
+      dim, volCm3: Math.round(volCm3 * 10) / 10, areaCm2: Math.round(areaCm2 * 10) / 10, previewDataUrl,
+    };
+  }
+
+  async function readPrintFile(name, buf, opts) {
     let lower = String(name).toLowerCase();
     // sem extensao conhecida (alguns seletores do Android): reconhece pelo conteudo
     if (!/\.(3mf|gcode|stl|obj|step|stp)$/.test(lower)) {
@@ -295,7 +380,7 @@
       else if (isBinaryStl(buf) || /^\s*solid\b/i.test(new TextDecoder().decode(new Uint8Array(buf, 0, Math.min(64, buf.byteLength))))) lower += '.stl';
     }
     if (/\.(obj|step|stp)$/.test(lower)) throw new Error('Converta para .stl ou .gcode.3mf, ou digite o peso e o tempo a mao.');
-    if (lower.endsWith('.stl')) return parseStl(buf);
+    if (lower.endsWith('.stl')) return parseStl(buf, opts);
     if (lower.endsWith('.gcode')) {
       const u8 = new Uint8Array(buf), N = 262144, dec = new TextDecoder();
       const text = u8.length <= 2 * N ? dec.decode(u8) : dec.decode(u8.subarray(0, N)) + '\n' + dec.decode(u8.subarray(u8.length - N));
@@ -309,10 +394,12 @@
     if (r) return Object.assign(r, { origem: '3mf', previewDataUrl });
     const g = Object.keys(entries).find(n => /^Metadata\/plate_\d+\.gcode$/.test(n));
     if (g) return Object.assign(fromGcodeText(await readZipEntry(buf, entries, g)), { origem: '3mf', previewDataUrl });
+    const mesh = await parse3mfMesh(buf, entries, previewDataUrl, opts);
+    if (mesh) return mesh;
     throw new Error(MSG_FATIAR);
   }
 
-  const api = { readPrintFile, parseDuration, parseStl };
+  const api = { readPrintFile, parseDuration, parseStl, estimateFromGeometry, MATERIALS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.Parse = api;
 })(this);

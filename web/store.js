@@ -10,10 +10,11 @@
         cfg: Object.assign({}, root.Calc.DEFAULTS, d.cfg || {}),
         hist: Array.isArray(d.hist) ? d.hist : [],
         cupons: Array.isArray(d.cupons) ? d.cupons : defCoupons,
+        ai: Object.assign({ apiKey: '', model: '', chat: [] }, d.ai || {}),
         seq: d.seq || 0,
       };
     } catch (e) {
-      return { cfg: Object.assign({}, root.Calc.DEFAULTS), hist: [], cupons: defCoupons, seq: 0 };
+      return { cfg: Object.assign({}, root.Calc.DEFAULTS), hist: [], cupons: defCoupons, ai: { apiKey: '', model: '', chat: [] }, seq: 0 };
     }
   }
   function save(db) { localStorage.setItem(KEY, JSON.stringify(db)); }

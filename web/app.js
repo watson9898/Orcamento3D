@@ -26,7 +26,8 @@
     document.querySelectorAll('.tab').forEach(s => s.classList.toggle('on', s.id === 'tab-' + t));
     document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
     if (t === 'hist') renderHist();
-    if (t === 'cfg') { renderCfg(); renderCfgCupons(); }
+    if (t === 'ia') renderIaTab();
+    if (t === 'cfg') { renderCfg(); renderCfgCupons(); renderCfgAi(); }
     window.scrollTo(0, 0);
   }
   document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => showTab(b.dataset.t));
@@ -199,13 +200,36 @@
   $('lucro').addEventListener('input', update);
   $('btnResetPreco').onclick = () => { $('precoManual').value = ''; update(); };
 
+  function recalcFromStlOpts() {
+    if (!lastFile || !lastFile.estimado || !window.Parse || !window.Parse.estimateFromGeometry) return;
+    const mat = $('stlMat').value || 'PLA';
+    const infillPct = Number($('stlInfill').value || 15);
+    const est = window.Parse.estimateFromGeometry(lastFile.volCm3, lastFile.areaCm2, { material: mat, infillPct });
+    lastFile.gramas = est.gramas;
+    lastFile.horas = est.horas;
+    lastFile.material = mat;
+    lastFile.infillPct = infillPct;
+    $('gramas').value = num(est.gramas);
+    const t = Math.round(est.horas * 60);
+    $('hh').value = Math.floor(t / 60); $('mm').value = t % 60;
+    const d = lastFile.dim;
+    const tag = lastFile.origem === 'stl' ? 'STL' : '3MF';
+    $('fileInfo').innerHTML = `✓ ${esc(lastFile.nome)} (${tag} · ${esc(mat)} ${infillPct}%)<br>${num(est.gramas)} g · ${fmtH(est.horas)} estimados · ${d.x} × ${d.y} × ${d.z} mm`;
+    update();
+  }
+  $('stlMat').addEventListener('change', recalcFromStlOpts);
+  $('stlInfill').addEventListener('change', recalcFromStlOpts);
+
   $('arquivo').addEventListener('change', async e => {
     const f = e.target.files[0]; e.target.value = '';
     if (!f) return;
     const box = $('fileInfo'); box.hidden = false; box.className = 'file-info'; box.textContent = 'Analisando ' + f.name + '…';
+    $('stlOpts').hidden = true;
     try {
-      const r = await window.Parse.readPrintFile(f.name, await f.arrayBuffer());
-      lastFile = { nome: f.name, ...r };
+      const mat = $('stlMat').value || 'PLA';
+      const infillPct = Number($('stlInfill').value || 15);
+      const r = await window.Parse.readPrintFile(f.name, await f.arrayBuffer(), { material: mat, infillPct });
+      lastFile = { nome: f.name, material: mat, infillPct, ...r };
       $('gramas').value = num(r.gramas);
       const t = Math.round(r.horas * 60);
       $('hh').value = Math.floor(t / 60); $('mm').value = t % 60;
@@ -213,14 +237,18 @@
       if (r.previewDataUrl) {
         setPreview(r.previewDataUrl, r.origem === 'stl' ? 'Prévia 3D gerada do STL (você pode trocar por uma foto)' : 'Imagem extraída do arquivo 3MF');
       }
-      if (r.origem === 'stl') {
+      if (r.estimado && r.dim) {
         const d = r.dim;
-        box.innerHTML = `✓ ${esc(f.name)} (STL)<br>${num(r.gramas)} g · ${fmtH(r.horas)} estimados · ${d.x} × ${d.y} × ${d.z} mm`;
+        const tag = r.origem === 'stl' ? 'STL' : '3MF';
+        box.innerHTML = `✓ ${esc(f.name)} (${tag} · ${esc(mat)} ${infillPct}%)<br>${num(r.gramas)} g · ${fmtH(r.horas)} estimados · ${d.x} × ${d.y} × ${d.z} mm`;
+        $('stlDimTx').textContent = `${d.x} × ${d.y} × ${d.z} mm · ${num(r.volCm3)} cm³`;
+        $('stlOpts').hidden = false;
       } else {
         const cores = (r.filamentos || []).map(x => x.cor ? `<span class="dot" style="background:${esc(x.cor)}"></span>` : '').join('');
         box.innerHTML = `✓ ${esc(f.name)}<br>${num(r.gramas)} g · ${fmtH(r.horas)} · ${r.placas} placa${r.placas > 1 ? 's' : ''} ${cores}`;
       }
       update();
+      toast('Arquivo lido e orçamento calculado!');
     } catch (err) {
       box.className = 'file-info err'; box.textContent = err.message;
     }
@@ -443,13 +471,14 @@
   }
   $('btnSalvar').onclick = () => salvar(false);
   $('btnLimpar').onclick = () => limpar();
+  $('btnAjudaIa').onclick = () => showTab('ia');
   function limpar() {
     campos.forEach(id => $(id).value = '');
     $('qtd').value = 1; $('prazo').value = 3;
     $('trab').value = db.cfg.preparoMin || '';
     $('pix').value = db.cfg.chavePix || '';
     $('lucro').value = db.cfg.lucroPct;
-    $('fileInfo').hidden = true; lastFile = null; editId = null;
+    $('fileInfo').hidden = true; $('stlOpts').hidden = true; lastFile = null; editId = null;
     setPreview(null);
     applyCouponCode('', true);
     setCanal('direto');
@@ -494,6 +523,7 @@
         </div>
         <div class="h-acts">
           <button class="btn sm" data-a="vend">${h.status === 'vendido' ? 'Desfazer venda' : 'Marcar vendido'}</button>
+          <button class="btn sm ghost" data-a="pdf">PDF</button>
           <button class="btn sm ghost" data-a="abrir">Abrir</button>
           <button class="btn sm ghost" data-a="del">Apagar</button>
         </div>
@@ -504,6 +534,7 @@
     const id = Number(b.closest('.h-item').dataset.id), h = db.hist.find(x => x.id === id);
     if (b.dataset.a === 'vend') h.status = h.status === 'vendido' ? 'pendente' : 'vendido';
     if (b.dataset.a === 'abrir') return abrir(h);
+    if (b.dataset.a === 'pdf') { abrir(h); setTimeout(() => $('btnPdf').click(), 80); return; }
     if (b.dataset.a === 'del') {
       if (b.dataset.ok !== '1') { b.dataset.ok = '1'; b.textContent = 'Confirmar?'; return; }
       db.hist = db.hist.filter(x => x.id !== id); if (editId === id) editId = null;
@@ -584,6 +615,182 @@
     window.Store.save(db); renderCfg(); renderCfgCupons(); renderCouponChips();
     $('lucro').value = db.cfg.lucroPct; $('trab').value = db.cfg.preparoMin || '';
     update(); toast('Valores padrão restaurados');
+  };
+
+  // ---------- agente IA (ajuda em ultimo caso, chave API do usuario) ----------
+  let iaBusy = false;
+
+  function buildAiContext() {
+    const { job, q } = current();
+    const lines = [];
+    const ok = (job.gramas > 0 && job.horas > 0) || job.precoManual > 0;
+    if (ok) {
+      lines.push('ORÇAMENTO ATUAL NA TELA:');
+      lines.push(`- Peça: ${job.peca || 'Não informada'} | Cliente: ${job.cliente || 'Não informado'} | Qtd: ${q.qtd}`);
+      lines.push(`- Peso: ${num(job.gramas)} g | Tempo impressão: ${fmtH(job.horas)} | Preparo: ${Math.round(job.horasTrabalho * 60)} min | Extras: ${fmtBRL(job.extras)}`);
+      if (lastFile && lastFile.dim) {
+        lines.push(`- Arquivo 3D: ${lastFile.nome} (${lastFile.origem}, ${lastFile.material || 'PLA'}, preenchimento ${lastFile.infillPct || 15}%, dimensões ${lastFile.dim.x}×${lastFile.dim.y}×${lastFile.dim.z} mm, volume ${lastFile.volCm3} cm³)`);
+      }
+      lines.push(`- Canal: ${CHANNELS[canal]?.nome || canal} | Lucro alvo: ${job.lucroPct}%${q.cupom ? ' | Cupom: ' + q.cupom.codigo + ' (-' + fmtBRL(q.desconto) + ')' : ''}`);
+      lines.push(`- Custo interno total: ${fmtBRL(q.custo)} | Preço cliente: ${fmtBRL(q.preco)} | Lucro líquido: ${fmtBRL(q.lucro)} | Ganho no bolso (lucro + trabalho): ${fmtBRL(q.ganhoTotal)}`);
+      if (q.mercado) lines.push(`- Mercado BR estimado: ${fmtBRL(q.mercado.baixo)} a ${fmtBRL(q.mercado.alto)} (${q.mercado.label})`);
+    } else {
+      lines.push('ORÇAMENTO ATUAL: formulário vazio (nenhum STL/peso preenchido ainda).');
+    }
+    const c = db.cfg;
+    lines.push(`\nCONFIGURAÇÕES DO USUÁRIO: Impressora R$ ${num(c.impPreco)} (Bambu Lab A1), filamento R$ ${num(c.filPreco)}/${c.filRolos} rolos de ${c.filGramasRolo}g, energia R$ ${num(c.tarifaKwh)}/kWh, falhas ${c.falhaPct}%, hora trabalho R$ ${num(c.valorHora)}, pedido mínimo ${fmtBRL(c.minimo)}.`);
+    const vend = db.hist.filter(h => h.status === 'vendido');
+    const rec = vend.reduce((s, h) => s + h.lucro, 0);
+    lines.push(`HISTÓRICO: ${db.hist.length} orçamento(s) salvos, ${vend.length} vendido(s), lucro acumulado ${fmtBRL(rec)} de ${fmtBRL(c.investimento)} investidos.`);
+    return lines.join('\n');
+  }
+
+  function showProvInfo(key, el) {
+    if (!window.OrcaAI || !el) return;
+    const p = window.OrcaAI.detectAiProvider(key);
+    el.textContent = key.trim() ? `${p.nome} — ${p.desc}` : '';
+  }
+
+  function renderIaMsgs() {
+    const box = $('iaMsgs');
+    const chat = (db.ai && db.ai.chat) || [];
+    if (!chat.length) {
+      box.innerHTML = `<div class="ia-msg bot">Olá! Sou seu Especialista 3D de ajuda em último caso.\n\nPode perguntar sobre o orçamento atual, como precificar ou dar desconto, dicas de fatiamento do seu STL na Bambu Lab A1 ou pedir uma mensagem pronta pro WhatsApp.</div>`;
+      return;
+    }
+    box.innerHTML = chat.map(m => `<div class="ia-msg ${m.err ? 'err' : m.role === 'user' ? 'user' : 'bot'}">${esc(m.text)}</div>`).join('');
+    box.scrollTop = box.scrollHeight;
+  }
+
+  function renderIaTab() {
+    const hasKey = !!(db.ai && db.ai.apiKey && db.ai.apiKey.trim());
+    $('iaOnb').hidden = hasKey;
+    $('iaChatWrap').hidden = !hasKey;
+    if (hasKey) {
+      const p = window.OrcaAI.detectAiProvider(db.ai.apiKey);
+      $('iaModelInfo').textContent = `${p.nome} · ${db.ai.model || p.model}`;
+      renderIaMsgs();
+    } else {
+      $('iaOnbKey').value = '';
+      $('iaOnbProv').textContent = '';
+      $('iaOnbStatus').hidden = true;
+    }
+  }
+
+  $('iaOnbKey').addEventListener('input', e => showProvInfo(e.target.value, $('iaOnbProv')));
+  $('btnIaOnbSave').onclick = async () => {
+    const key = $('iaOnbKey').value.trim();
+    const st = $('iaOnbStatus');
+    if (!key) { toast('Cole sua chave da API primeiro'); return; }
+    st.hidden = false; st.className = 'ia-status'; st.textContent = 'Testando chave…';
+    try {
+      const r = await window.OrcaAI.testApiKey(key);
+      db.ai = Object.assign({ chat: [] }, db.ai || {}, { apiKey: key, model: r.model });
+      window.Store.save(db);
+      st.textContent = r.msg;
+      toast('Agente IA ativado!');
+      setTimeout(() => renderIaTab(), 500);
+    } catch (e) {
+      st.className = 'ia-status err';
+      st.textContent = '✗ ' + e.message;
+    }
+  };
+
+  async function sendIaQuestion(raw) {
+    const q = String(raw || '').trim();
+    if (!q || iaBusy) return;
+    if (!db.ai || !db.ai.apiKey) { renderIaTab(); return; }
+    iaBusy = true;
+    $('btnIaSend').disabled = true;
+    const histSnap = (db.ai.chat || []).filter(m => !m.err).slice(-8);
+    db.ai.chat = db.ai.chat || [];
+    db.ai.chat.push({ role: 'user', text: q });
+    const pending = { role: 'bot', text: 'Pensando…' };
+    db.ai.chat.push(pending);
+    renderIaMsgs();
+    try {
+      const res = await window.OrcaAI.askAgent({
+        apiKey: db.ai.apiKey,
+        model: db.ai.model,
+        history: histSnap,
+        question: q,
+        context: buildAiContext(),
+      });
+      pending.text = res.text;
+      if (res.model && res.model !== db.ai.model) db.ai.model = res.model;
+    } catch (e) {
+      pending.err = true;
+      pending.text = e.message;
+    }
+    if (db.ai.chat.length > 40) db.ai.chat = db.ai.chat.slice(-40);
+    window.Store.save(db);
+    iaBusy = false;
+    $('btnIaSend').disabled = false;
+    renderIaMsgs();
+  }
+
+  $('btnIaSend').onclick = () => {
+    const t = $('iaInput').value.trim();
+    if (!t) return;
+    $('iaInput').value = '';
+    sendIaQuestion(t);
+  };
+  $('iaInput').addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('btnIaSend').click(); }
+  });
+  $('iaSugs').onclick = e => {
+    const b = e.target.closest('button[data-q]'); if (!b) return;
+    sendIaQuestion(b.dataset.q);
+  };
+  $('btnIaClear').onclick = () => {
+    if (!db.ai) return;
+    db.ai.chat = [];
+    window.Store.save(db);
+    renderIaMsgs();
+    toast('Conversa limpa');
+  };
+  $('btnIaCfg').onclick = () => showTab('cfg');
+
+  function renderCfgAi() {
+    const key = (db.ai && db.ai.apiKey) || '';
+    $('cfgApiKey').value = key;
+    showProvInfo(key, $('cfgApiProv'));
+    $('cfgApiStatus').hidden = true;
+  }
+  $('cfgApiKey').addEventListener('input', e => {
+    const k = e.target.value.trim();
+    db.ai = Object.assign({ chat: [] }, db.ai || {}, { apiKey: k });
+    const p = window.OrcaAI.detectAiProvider(k);
+    if (p.model) db.ai.model = p.model;
+    window.Store.save(db);
+    showProvInfo(k, $('cfgApiProv'));
+  });
+  $('btnShowKey').onclick = () => {
+    const inp = $('cfgApiKey');
+    const show = inp.type === 'password';
+    inp.type = show ? 'text' : 'password';
+    $('btnShowKey').textContent = show ? 'Ocultar' : 'Mostrar';
+  };
+  $('btnDelKey').onclick = () => {
+    db.ai = Object.assign({ chat: [] }, db.ai || {}, { apiKey: '', model: '' });
+    window.Store.save(db);
+    renderCfgAi();
+    toast('Chave removida');
+  };
+  $('btnTestKey').onclick = async () => {
+    const key = $('cfgApiKey').value.trim();
+    const st = $('cfgApiStatus');
+    st.hidden = false; st.className = 'ia-status'; st.textContent = 'Testando chave…';
+    try {
+      const r = await window.OrcaAI.testApiKey(key);
+      db.ai = Object.assign({ chat: [] }, db.ai || {}, { apiKey: key, model: r.model });
+      window.Store.save(db);
+      st.textContent = r.msg;
+      toast('Chave validada!');
+    } catch (e) {
+      st.className = 'ia-status err';
+      st.textContent = '✗ ' + e.message;
+    }
   };
 
   $('lucro').value = db.cfg.lucroPct;

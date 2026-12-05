@@ -55,6 +55,11 @@ function writeSampleStl(filePath) {
   let n = await send('DOM.querySelector', { nodeId: doc.root.nodeId, selector: '#arquivo' });
   await send('DOM.setFileInputFiles', { nodeId: n.nodeId, files: [path.resolve(stlPath)] }); await sleep(800);
   check((await txt('#fileInfo')).includes('STL') && (await ev(`!!document.querySelector('#fotoThumb img')`)), 'STL lido automaticamente com previa 3D gerada');
+  check(!(await ev(`document.querySelector('#stlOpts').hidden`)), 'painel de material/preenchimento do STL visivel');
+  const g15 = await ev(`document.querySelector('#gramas').value`);
+  await ev(`(()=>{const e=document.querySelector('#stlInfill'); e.value='50'; e.dispatchEvent(new Event('change',{bubbles:true}))})()`); await sleep(150);
+  const g50 = await ev(`document.querySelector('#gramas').value`);
+  check(g50 !== g15, `recalculo STL ao trocar preenchimento (${g15}g -> ${g50}g)`);
 
   // 2) Manual + Pix + Cupom + Preco editavel
   await type('#cliente', 'Maria Silva'); await type('#peca', 'Suporte de headset');
@@ -87,10 +92,17 @@ function writeSampleStl(filePath) {
     check((await ev(`document.querySelector('#gramas').value`)) === '72,26', 'arquivo real 3mf: peso 72,26 g');
   }
 
-  // 5) Historico e Ajustes (criar cupom novo)
+  // 5) Historico, Ajuda IA e Ajustes (criar cupom novo + chave API IA)
   await click('#btnSalvar'); await sleep(200);
   await click('.tabs button[data-t="hist"]'); await sleep(200);
   check((await ev(`document.querySelectorAll('.h-item').length`)) === 1, 'salvou 1 orcamento no historico');
+  await click('.tabs button[data-t="ia"]'); await sleep(200);
+  check(!(await ev(`document.querySelector('#iaOnb').hidden`)), 'aba Ajuda IA abre tela de chave API quando nao configurada');
+  await click('.tabs button[data-t="cfg"]'); await sleep(200);
+  await type('#cfgApiKey', 'AIzaSyTestKey12345678901234567890'); await sleep(150);
+  check((await txt('#cfgApiProv')).includes('Google Gemini'), 'deteccao automatica da chave Google Gemini em Ajustes');
+  await click('.tabs button[data-t="ia"]'); await sleep(200);
+  check(!(await ev(`document.querySelector('#iaChatWrap').hidden`)), 'aba Ajuda IA libera chat apos informar chave API');
   await click('.tabs button[data-t="cfg"]'); await sleep(200);
   await type('#ncCod', 'NATAL25'); await type('#ncVal', '25'); await click('#btnAddCupom'); await sleep(200);
   check((await txt('#cfgCuponsLista')).includes('NATAL25'), 'novo cupom NATAL25 criado em Ajustes');

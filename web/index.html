@@ -25,9 +25,32 @@
   <label class="drop" id="drop">
     <input type="file" id="arquivo" accept=".stl,.3mf,.gcode,application/octet-stream">
     <div class="drop-ic">⇪</div>
-    <div class="drop-tx"><b>Anexar arquivo .STL, .3MF ou .GCODE</b><span>Calcula peso, tempo e gera a prévia 3D automaticamente</span></div>
+    <div class="drop-tx"><b>Anexar arquivo .STL, .3MF ou .GCODE</b><span>Calcula peso, tempo, preço e gera a prévia 3D automaticamente</span></div>
   </label>
   <div class="file-info" id="fileInfo" hidden></div>
+  <div class="card stl-opts" id="stlOpts" hidden>
+    <div class="stl-opts-head"><b>Ajuste rápido do STL</b><span class="muted" id="stlDimTx"></span></div>
+    <div class="row2">
+      <div class="f" style="margin:0"><label for="stlMat">Material</label>
+        <select id="stlMat">
+          <option value="PLA" selected>PLA (1,24 g/cm³)</option>
+          <option value="PETG">PETG (1,27 g/cm³)</option>
+          <option value="ABS">ABS (1,04 g/cm³)</option>
+          <option value="TPU">TPU (1,21 g/cm³)</option>
+        </select>
+      </div>
+      <div class="f" style="margin:0"><label for="stlInfill">Preenchimento</label>
+        <select id="stlInfill">
+          <option value="10">10% (leve)</option>
+          <option value="15" selected>15% (padrão)</option>
+          <option value="20">20% (reforçado)</option>
+          <option value="30">30% (forte)</option>
+          <option value="50">50% (muito forte)</option>
+          <option value="100">100% (maciço)</option>
+        </select>
+      </div>
+    </div>
+  </div>
 
   <!-- Foto / Prévia da peça para o PDF do cliente -->
   <div class="card foto-card">
@@ -128,12 +151,13 @@
   </div>
 
   <div class="acoes">
-    <button class="btn" id="btnPdf">Gerar PDF p/ cliente</button>
+    <button class="btn" id="btnPdf">📄 Gerar PDF p/ cliente</button>
     <button class="btn zap" id="btnZap">Enviar no WhatsApp</button>
     <button class="btn ghost" id="btnCopiar">Copiar texto</button>
     <button class="btn ghost" id="btnSalvar">Salvar</button>
   </div>
-  <div class="acoes acoes-1">
+  <div class="acoes">
+    <button class="btn ghost sm" id="btnAjudaIa">🤖 Pedir ajuda à IA</button>
     <button class="btn ghost sm" id="btnLimpar">Limpar formulário</button>
   </div>
 </section>
@@ -155,9 +179,77 @@
   <div id="histLista"></div>
 </section>
 
+<!-- AJUDA IA -->
+<section id="tab-ia" class="tab">
+  <div id="iaOnb" class="card ia-onb" hidden>
+    <div class="ia-hero">
+      <div class="ia-badge">🤖</div>
+      <h2>Agente IA de Ajuda 3D</h2>
+      <p class="muted">Use em último caso para tirar dúvidas de precificação, desconto, fatiamento do STL ou montar mensagens para o cliente. O app continua 100% offline sem chave.</p>
+    </div>
+    <div class="ia-steps">
+      <b>Como ativar (1 minuto — grátis):</b>
+      <ol>
+        <li>Abra <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" id="lnkAiStudio">aistudio.google.com/apikey</a> e toque em <b>Create API key</b>.</li>
+        <li>Copie a chave (começa com <b>AIza</b>) e cole abaixo. Também aceita <b>Groq</b>, <b>OpenAI (ChatGPT)</b>, <b>Claude</b> e <b>OpenRouter</b>.</li>
+      </ol>
+    </div>
+    <div class="f">
+      <label for="iaOnbKey">Sua chave da API (identificada automaticamente)</label>
+      <input id="iaOnbKey" type="password" placeholder="Cole sua chave aqui (AIza..., gsk_..., sk-...)" autocapitalize="off" autocomplete="off" spellcheck="false">
+      <div class="ia-prov" id="iaOnbProv"></div>
+    </div>
+    <button type="button" class="btn" id="btnIaOnbSave" style="width:100%">Testar e ativar Agente IA</button>
+    <div class="ia-status" id="iaOnbStatus" hidden></div>
+    <p class="muted" style="margin:10px 0 0;font-size:12px;text-align:center">Sua chave fica salva apenas neste aparelho e é enviada só para a API escolhida.</p>
+  </div>
+
+  <div id="iaChatWrap" class="ia-wrap" hidden>
+    <div class="ia-head">
+      <div>
+        <b>🤖 Especialista 3D</b>
+        <div class="muted" id="iaModelInfo">Pronto para ajudar</div>
+      </div>
+      <div class="ia-head-acts">
+        <button type="button" class="btn sm ghost" id="btnIaCfg">Chave</button>
+        <button type="button" class="btn sm ghost" id="btnIaClear">Limpar</button>
+      </div>
+    </div>
+    <div class="ia-sugs" id="iaSugs">
+      <button type="button" class="chip" data-q="Avalie o orçamento atual na tela: o preço está bom para o mercado BR e minha margem está segura?">Avaliar orçamento atual</button>
+      <button type="button" class="chip" data-q="Escreva uma mensagem profissional e curta de WhatsApp para enviar este orçamento ao cliente.">Mensagem p/ WhatsApp</button>
+      <button type="button" class="chip" data-q="O cliente pediu desconto neste orçamento. Qual o maior desconto que posso dar sem sair no prejuízo e como responder?">Cliente pediu desconto</button>
+      <button type="button" class="chip" data-q="Com base no STL/peça atual, qual orientação na mesa, preenchimento e suporte você recomenda na Bambu Lab A1?">Dicas de fatiamento (A1)</button>
+    </div>
+    <div class="ia-msgs" id="iaMsgs"></div>
+    <div class="ia-bar">
+      <textarea id="iaInput" rows="1" placeholder="Pergunte qualquer coisa sobre o orçamento ou STL…"></textarea>
+      <button type="button" class="btn sm" id="btnIaSend">Enviar</button>
+    </div>
+  </div>
+</section>
+
 <!-- AJUSTES -->
 <section id="tab-cfg" class="tab">
   <p class="muted pad">Preencha uma vez. Todo orçamento usa estes valores.</p>
+
+  <!-- Chave API do Agente IA (igual ao Carteira Inteligente) -->
+  <fieldset class="ia-cfg">
+    <legend>🤖 Agente IA (ajuda em último caso)</legend>
+    <div class="f">
+      <label for="cfgApiKey">Cole sua chave da API (o app identifica a plataforma)</label>
+      <input id="cfgApiKey" type="password" placeholder="AIza... (Gemini), gsk_... (Groq), sk-... (OpenAI)" autocapitalize="off" autocomplete="off" spellcheck="false">
+      <div class="ia-prov" id="cfgApiProv"></div>
+    </div>
+    <div class="ia-cfg-row">
+      <button type="button" class="btn sm" id="btnTestKey">Testar chave</button>
+      <button type="button" class="btn sm ghost" id="btnShowKey">Mostrar</button>
+      <button type="button" class="btn sm ghost" id="btnDelKey">Remover</button>
+    </div>
+    <div class="ia-status" id="cfgApiStatus" hidden></div>
+    <p class="hint" style="margin:8px 0 6px">Chave grátis do Google Gemini em <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a>. Também aceita Groq, OpenAI (ChatGPT), Claude e OpenRouter.</p>
+  </fieldset>
+
   <form id="cfgForm"></form>
 
   <!-- Gerenciador de Cupons -->
@@ -184,6 +276,7 @@
 <nav class="tabs">
   <button data-t="novo" class="on"><span>＋</span>Orçamento</button>
   <button data-t="hist"><span>☰</span>Histórico</button>
+  <button data-t="ia"><span>🤖</span>Ajuda IA</button>
   <button data-t="cfg"><span>⚙</span>Ajustes</button>
 </nav>
 <div class="toast" id="toast"></div>
@@ -191,6 +284,7 @@
 <script src="calc.js"></script>
 <script src="parse.js"></script>
 <script src="pdf.js"></script>
+<script src="ai.js"></script>
 <script src="store.js"></script>
 <script src="app.js"></script>
 </body>
