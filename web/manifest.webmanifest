@@ -1,6 +1,6 @@
 {
-  "name": "Orça3D — orçamento de impressão 3D",
-  "short_name": "Orça3D",
+  "name": "Orçamento 3D — Impressão 3D",
+  "short_name": "Orçamento 3D",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#16130F",

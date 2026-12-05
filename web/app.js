@@ -873,7 +873,7 @@
     }
   };
 
-  const APP_VERSION = 'v1.6';
+  const APP_VERSION = 'v1.7';
   const verEl = $('verBadge');
   if (verEl) verEl.textContent = APP_VERSION + ' · ' + (window.Android ? 'APK' : 'WEB');
 

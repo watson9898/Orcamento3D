@@ -175,7 +175,7 @@
   }
 
   function buildSystemPrompt(ctx) {
-    return `Você é o Especialista 3D do app Orça3D, um agente de ajuda em último caso para o dono de uma impressora 3D (Bambu Lab A1) no Brasil.
+    return `Você é o Especialista 3D do app Orçamento 3D, um agente de ajuda em último caso para o dono de uma impressora 3D (Bambu Lab A1) no Brasil.
 Responda em português do Brasil, de forma direta, prática e amigável (sem enrolação).
 Você ajuda com:
 1. Precificação de peças 3D (margem, descontos, cupons, pedidos em lote, Shopee/Mercado Livre vs venda direta).
