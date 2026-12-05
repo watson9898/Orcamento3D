@@ -540,8 +540,9 @@
     const old = editId && db.hist.find(h => h.id === editId);
     if (old) Object.assign(old, reg, { status: old.status, data: old.data });
     else { reg.id = ++db.seq; db.hist.unshift(reg); editId = reg.id; }
-    window.Store.save(db);
-    if (!silencioso) toast('Orçamento salvo no histórico');
+    window.Store.save(db, true);
+    window.Store.triggerAutoBackup(db, true);
+    if (!silencioso) toast('Orçamento salvo no histórico (backup automático feito)');
   }
   $('btnSalvar').onclick = () => salvar(false);
   $('btnLimpar').onclick = () => limpar();
@@ -585,18 +586,35 @@
   function renderBackupStatus() {
     const n = db.hist.length;
     const vend = db.hist.filter(h => h.status === 'vendido').length;
-    const txt = db.lastBackup
-      ? `Último backup: ${fmtBackupDate(db.lastBackup)} · ${n} orçamento(s), ${vend} vendido(s)`
-      : (n ? `Você tem ${n} orçamento(s) (${vend} vendido(s)). Salve um backup para não perder.` : 'Salve uma cópia para não perder seu histórico de vendas.');
+    const isApk = !!(window.Android && Android.autoSaveBackup);
+    const lastTs = Math.max(Number(db.lastAutoBackup) || 0, Number(db.lastBackup) || 0);
+    let txt;
+    if (lastTs) {
+      const onde = isApk ? 'em Downloads/Orcamento3D' : 'neste aparelho';
+      txt = `✓ Salvo automaticamente ${onde} (${fmtBackupDate(lastTs)}) · ${n} orçamento(s), ${vend} vendido(s)`;
+    } else if (n) {
+      txt = `✓ Backup automático ativo · ${n} orçamento(s), ${vend} vendido(s)`;
+    } else {
+      txt = isApk
+        ? '✓ Backup automático ativo — salva sozinho em Downloads/Orcamento3D a cada venda.'
+        : '✓ Backup automático ativo — salva sozinho a cada venda ou alteração.';
+    }
     if ($('backupStatus')) $('backupStatus').textContent = txt;
     if ($('cfgBackupStatus')) $('cfgBackupStatus').textContent = txt;
   }
+  window.Store.setOnAutoSaved(() => renderBackupStatus());
+  window.onAutoBackupDone = ok => {
+    if (!ok) return;
+    db.lastAutoBackup = Date.now();
+    window.Store.save(db, true);
+    renderBackupStatus();
+  };
   window.onBackupSaved = ok => {
     if (!ok) return;
     db.lastBackup = Date.now();
-    window.Store.save(db);
+    window.Store.save(db, true);
     renderBackupStatus();
-    toast('Backup salvo com sucesso!');
+    toast('Cópia de backup salva com sucesso!');
   };
   function salvarBackup() {
     const now = new Date();
@@ -691,7 +709,9 @@
       if (b.dataset.ok !== '1') { b.dataset.ok = '1'; b.textContent = 'Confirmar?'; return; }
       db.hist = db.hist.filter(x => x.id !== id); if (editId === id) editId = null;
     }
-    window.Store.save(db); renderHist();
+    window.Store.save(db, true);
+    window.Store.triggerAutoBackup(db, true);
+    renderHist();
   };
   document.querySelectorAll('.filtros .chip').forEach(c => c.onclick = () => {
     filtro = c.dataset.f; document.querySelectorAll('.filtros .chip').forEach(x => x.classList.toggle('on', x === c)); renderHist();
@@ -946,7 +966,7 @@
     }
   };
 
-  const APP_VERSION = 'v1.8';
+  const APP_VERSION = 'v1.9';
   const verEl = $('verBadge');
   if (verEl) verEl.textContent = APP_VERSION + ' · ' + (window.Android ? 'APK' : 'WEB');
 
@@ -955,6 +975,22 @@
   $('pix').value = db.cfg.chavePix || '';
   setMaterial('PLA');
   renderCouponChips();
+  renderBackupStatus();
   update();
+
+  // Se o historico local estiver vazio (ex.: cache limpo), tenta restaurar automaticamente do backup
+  window.Store.tryAutoRestore(db).then(res => {
+    if (!res) return;
+    db = res.db;
+    $('lucro').value = db.cfg.lucroPct;
+    $('trab').value = db.cfg.preparoMin || '';
+    $('pix').value = db.cfg.chavePix || '';
+    setMaterial(material);
+    renderCouponChips();
+    renderHist();
+    renderBackupStatus();
+    update();
+    toast(`Histórico restaurado automaticamente (${res.total} orçamento(s))!`);
+  });
   if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
 })();

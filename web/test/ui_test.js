@@ -117,7 +117,7 @@ function writeSampleStl(filePath) {
   const bkpFile = fs.readdirSync(OUT).find(f => f.startsWith('Orcamento3D_backup_') && f.endsWith('.json'));
   const bkpJson = bkpFile ? JSON.parse(fs.readFileSync(path.join(OUT, bkpFile), 'utf8')) : null;
   check(!!(bkpJson && bkpJson.app === 'Orcamento3D' && bkpJson.data && bkpJson.data.hist.length === 1 && bkpJson.data.hist[0].status === 'vendido'), 'backup JSON valido gerado com historico de vendas -> ' + bkpFile);
-  check((await txt('#backupStatus')).includes('Último backup:'), 'status do ultimo backup atualizado na aba Historico');
+  check((await txt('#backupStatus')).includes('Salvo automaticamente'), 'status de backup automatico visivel na aba Historico');
 
   await click('.tabs button[data-t="ia"]'); await sleep(200);
   check(!(await ev(`document.querySelector('#iaOnb').hidden`)), 'aba Ajuda IA abre tela de chave API quando nao configurada');
@@ -130,14 +130,20 @@ function writeSampleStl(filePath) {
   await type('#ncCod', 'NATAL25'); await type('#ncVal', '25'); await click('#btnAddCupom'); await sleep(200);
   check((await txt('#cfgCuponsLista')).includes('NATAL25'), 'novo cupom NATAL25 criado em Ajustes');
 
-  // Simular perda de dados (limpar localStorage) e restaurar backup JSON
-  await ev('localStorage.clear(); location.reload()'); await sleep(800);
+  // 6) Restauracao AUTOMATICA: limpar apenas localStorage e recarregar -> recupera sozinho do IndexedDB
+  await ev('localStorage.clear(); location.reload()'); await sleep(1000);
+  await click('.tabs button[data-t="hist"]'); await sleep(250);
+  check((await ev(`document.querySelectorAll('.h-item').length`)) === 1 && (await txt('#retVal')) !== 'R$ 0,00', 'restauracao automatica recuperou historico de vendas sem clicar em nada');
+
+  // 7) Restauracao MANUAL (simular aparelho novo: limpar localStorage + IndexedDB)
+  await ev(`new Promise(r => { localStorage.clear(); const d = indexedDB.deleteDatabase('orca3d_backup_db'); d.onsuccess = d.onerror = d.onblocked = () => r(true); })`);
+  await ev('location.reload()'); await sleep(800);
   await click('.tabs button[data-t="hist"]'); await sleep(200);
-  check((await ev(`document.querySelectorAll('.h-item').length`)) === 0, 'apos limpar dados, historico esta vazio');
+  check((await ev(`document.querySelectorAll('.h-item').length`)) === 0, 'apos limpar todos os dados locais, historico esta vazio');
   doc = await send('DOM.getDocument');
   n = await send('DOM.querySelector', { nodeId: doc.root.nodeId, selector: '#backupFileInput' });
   await send('DOM.setFileInputFiles', { nodeId: n.nodeId, files: [path.resolve(path.join(OUT, bkpFile))] }); await sleep(400);
-  check((await ev(`document.querySelectorAll('.h-item').length`)) === 1 && (await txt('#retVal')) !== 'R$ 0,00', 'restaurar backup recuperou historico de vendas e retorno');
+  check((await ev(`document.querySelectorAll('.h-item').length`)) === 1 && (await txt('#retVal')) !== 'R$ 0,00', 'restaurar backup manual recuperou historico de vendas e retorno');
   await shot('03_historico_backup');
 
   console.log('erros JS na pagina:', errors.length ? errors : 'nenhum');

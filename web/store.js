@@ -22,6 +22,7 @@
         ai: Object.assign({ apiKey: '', model: '', chat: [] }, d.ai || {}),
         seq: d.seq || 0,
         lastBackup: d.lastBackup || null,
+        lastAutoBackup: d.lastAutoBackup || null,
       };
     } catch (e) {
       return {
@@ -29,10 +30,118 @@
         precosKg: { PLA: 66.67, PETG: 95, ABS: 110, TPU: 130 },
         hist: [], cupons: defCoupons, ai: { apiKey: '', model: '', chat: [] }, seq: 0,
         lastBackup: null,
+        lastAutoBackup: null,
       };
     }
   }
-  function save(db) { localStorage.setItem(KEY, JSON.stringify(db)); }
+
+  // ---------- IndexedDB mirror (backup automatico no navegador/PWA) ----------
+  const IDB_NAME = 'orca3d_backup_db';
+  const IDB_STORE = 'backups';
+  const IDB_KEY = 'auto';
+
+  function openIdb() {
+    return new Promise((resolve, reject) => {
+      if (typeof indexedDB === 'undefined') return resolve(null);
+      try {
+        const req = indexedDB.open(IDB_NAME, 1);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains(IDB_STORE)) db.createObjectStore(IDB_STORE);
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => resolve(null);
+      } catch (e) {
+        resolve(null);
+      }
+    });
+  }
+
+  async function saveAutoIdb(jsonText) {
+    const idb = await openIdb();
+    if (!idb) return false;
+    return new Promise(resolve => {
+      try {
+        const tx = idb.transaction(IDB_STORE, 'readwrite');
+        tx.objectStore(IDB_STORE).put(jsonText, IDB_KEY);
+        tx.oncomplete = () => { idb.close(); resolve(true); };
+        tx.onerror = () => { idb.close(); resolve(false); };
+      } catch (e) {
+        try { idb.close(); } catch (_) {}
+        resolve(false);
+      }
+    });
+  }
+
+  async function readAutoIdb() {
+    const idb = await openIdb();
+    if (!idb) return null;
+    return new Promise(resolve => {
+      try {
+        const tx = idb.transaction(IDB_STORE, 'readonly');
+        const req = tx.objectStore(IDB_STORE).get(IDB_KEY);
+        req.onsuccess = () => { idb.close(); resolve(req.result || null); };
+        req.onerror = () => { idb.close(); resolve(null); };
+      } catch (e) {
+        try { idb.close(); } catch (_) {}
+        resolve(null);
+      }
+    });
+  }
+
+  let autoTimer = null;
+  let onAutoSavedCb = null;
+
+  function setOnAutoSaved(fn) { onAutoSavedCb = fn; }
+
+  function triggerAutoBackup(db, immediate) {
+    const run = () => {
+      autoTimer = null;
+      const jsonText = JSON.stringify(exportBackup(db), null, 2);
+      const now = Date.now();
+      db.lastAutoBackup = now;
+      try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (_) {}
+      saveAutoIdb(jsonText).then(ok => {
+        if (ok && onAutoSavedCb) onAutoSavedCb(now, 'local');
+      });
+      if (root.Android && root.Android.autoSaveBackup) {
+        try { root.Android.autoSaveBackup(jsonText); } catch (_) {}
+      }
+    };
+    clearTimeout(autoTimer);
+    if (immediate) run();
+    else autoTimer = setTimeout(run, 600);
+  }
+
+  async function tryAutoRestore(currentDb) {
+    // So tenta restauracao automatica se o historico atual estiver vazio
+    if (currentDb && Array.isArray(currentDb.hist) && currentDb.hist.length > 0) return null;
+    let raw = null;
+    if (root.Android && root.Android.readAutoBackup) {
+      try {
+        const nativeJson = root.Android.readAutoBackup();
+        if (nativeJson && nativeJson.trim()) raw = nativeJson;
+      } catch (_) {}
+    }
+    if (!raw) {
+      raw = await readAutoIdb();
+    }
+    if (!raw) return null;
+    try {
+      const parsed = parseBackup(raw);
+      if (!parsed.hist || !parsed.hist.length) return null;
+      const res = mergeBackup(currentDb, parsed);
+      save(res.db, true);
+      return res;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function save(db, skipAuto) {
+    localStorage.setItem(KEY, JSON.stringify(db));
+    if (!skipAuto) triggerAutoBackup(db, false);
+  }
 
   function exportBackup(db) {
     return {
@@ -125,10 +234,16 @@
       ai: currentDb.ai || { apiKey: '', model: '', chat: [] },
       seq: maxId,
       lastBackup: currentDb.lastBackup || null,
+      lastAutoBackup: currentDb.lastAutoBackup || null,
     };
     const vendidos = curHist.filter(h => h.status === 'vendido').length;
     return { db: mergedDb, added, total: curHist.length, vendidos };
   }
 
-  root.Store = { load, save, exportBackup, parseBackup, mergeBackup };
+  // Pede armazenamento persistente no navegador para evitar limpeza automatica
+  if (typeof navigator !== 'undefined' && navigator.storage && navigator.storage.persist) {
+    navigator.storage.persist().catch(() => {});
+  }
+
+  root.Store = { load, save, exportBackup, parseBackup, mergeBackup, triggerAutoBackup, tryAutoRestore, setOnAutoSaved };
 })(this);

@@ -4,11 +4,14 @@ import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.ClipData
+import android.content.ContentValues
 import android.content.Intent
 import android.graphics.Color
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.Environment
+import android.provider.MediaStore
 import android.util.Base64
 import android.view.WindowInsets
 import android.webkit.JavascriptInterface
@@ -21,12 +24,14 @@ import android.widget.Toast
 import android.window.OnBackInvokedDispatcher
 import androidx.core.content.FileProvider
 import java.io.File
+import java.util.concurrent.Executors
 
 class MainActivity : Activity() {
     private lateinit var web: WebView
     private var fileCallback: ValueCallback<Array<Uri>>? = null
     private var pendingBackupJson: String? = null
     private var pendingBackupName: String = "Orcamento3D_backup.json"
+    private val backupExecutor = Executors.newSingleThreadExecutor()
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -137,12 +142,56 @@ class MainActivity : Activity() {
                         .addCategory(Intent.CATEGORY_OPENABLE)
                         .setType("application/json")
                         .putExtra(Intent.EXTRA_TITLE, safe)
+                        .addFlags(
+                            Intent.FLAG_GRANT_READ_URI_PERMISSION or
+                                Intent.FLAG_GRANT_WRITE_URI_PERMISSION or
+                                Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION
+                        )
                     startActivityForResult(intent, REQ_BACKUP_SAVE)
                 } catch (e: ActivityNotFoundException) {
                     val b64 = Base64.encodeToString(jsonText.toByteArray(Charsets.UTF_8), Base64.NO_WRAP)
                     shareFile(b64, safe, "application/json", "Backup do histórico — Orçamento 3D")
                     web.evaluateJavascript("window.onBackupSaved && window.onBackupSaved(true)", null)
                 }
+            }
+        }
+
+        @JavascriptInterface
+        fun autoSaveBackup(jsonText: String) {
+            backupExecutor.execute {
+                val ok = writeAutoBackupAll(jsonText)
+                if (ok) {
+                    runOnUiThread {
+                        web.evaluateJavascript("window.onAutoBackupDone && window.onAutoBackupDone(true)", null)
+                    }
+                }
+            }
+        }
+
+        @JavascriptInterface
+        fun readAutoBackup(): String {
+            return try {
+                // 1) Copia privada (sobrevive a limpeza de cache do WebView e vai no backup Google do Android)
+                val priv = File(filesDir, AUTO_BACKUP_FILE)
+                if (priv.exists() && priv.length() > 2) {
+                    return priv.readText(Charsets.UTF_8)
+                }
+                val prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
+                // 2) Arquivo escolhido pelo usuario (ex.: Google Drive) se ainda acessivel
+                val userUri = prefs.getString(KEY_USER_URI, null)
+                if (!userUri.isNullOrBlank()) {
+                    val txt = readUriText(Uri.parse(userUri))
+                    if (!txt.isNullOrBlank()) return txt
+                }
+                // 3) Copia automatica em Downloads/Orcamento3D
+                val mediaUri = prefs.getString(KEY_MEDIA_URI, null)
+                if (!mediaUri.isNullOrBlank()) {
+                    val txt = readUriText(Uri.parse(mediaUri))
+                    if (!txt.isNullOrBlank()) return txt
+                }
+                ""
+            } catch (e: Exception) {
+                ""
             }
         }
 
@@ -174,15 +223,98 @@ class MainActivity : Activity() {
             pendingBackupJson = null
             if (uri != null && content != null) {
                 try {
-                    contentResolver.openOutputStream(uri)?.use { out ->
+                    contentResolver.openOutputStream(uri, "wt")?.use { out ->
                         out.write(content.toByteArray(Charsets.UTF_8))
                     }
+                    // Tenta manter permissao persistente para atualizar automaticamente esse arquivo tambem (ex.: Drive)
+                    try {
+                        contentResolver.takePersistableUriPermission(
+                            uri,
+                            Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                        )
+                        getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
+                            .edit()
+                            .putString(KEY_USER_URI, uri.toString())
+                            .apply()
+                    } catch (_: Exception) { /* provedor sem permissao persistente */ }
                     web.evaluateJavascript("window.onBackupSaved && window.onBackupSaved(true)", null)
                 } catch (e: Exception) {
                     Toast.makeText(this, "Erro ao salvar backup: ${e.message}", Toast.LENGTH_LONG).show()
                 }
             }
         } else super.onActivityResult(requestCode, resultCode, data)
+    }
+
+    private fun readUriText(uri: Uri): String? {
+        return try {
+            contentResolver.openInputStream(uri)?.use { it.bufferedReader(Charsets.UTF_8).readText() }
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    private fun writeUriBytes(uri: Uri, bytes: ByteArray): Boolean {
+        return try {
+            contentResolver.openOutputStream(uri, "wt")?.use { it.write(bytes) } != null
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    private fun writeAutoBackupAll(jsonText: String): Boolean {
+        val bytes = jsonText.toByteArray(Charsets.UTF_8)
+        var anyOk = false
+
+        // 1) Copia privada interna (sobrevive a cache limpo + Android Auto Backup na nuvem Google)
+        try {
+            val tmp = File(filesDir, "$AUTO_BACKUP_FILE.tmp")
+            val dst = File(filesDir, AUTO_BACKUP_FILE)
+            tmp.writeBytes(bytes)
+            if (!tmp.renameTo(dst)) dst.writeBytes(bytes)
+            anyOk = true
+        } catch (_: Exception) {}
+
+        val prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE)
+
+        // 2) Copia silenciosa em Downloads/Orcamento3D/Orcamento3D_backup_auto.json (sobrevive a desinstalacao, sem permissoes no Android 10+)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            var wroteMedia = false
+            val savedMediaUri = prefs.getString(KEY_MEDIA_URI, null)
+            if (!savedMediaUri.isNullOrBlank()) {
+                wroteMedia = writeUriBytes(Uri.parse(savedMediaUri), bytes)
+            }
+            if (!wroteMedia) {
+                try {
+                    val values = ContentValues().apply {
+                        put(MediaStore.MediaColumns.DISPLAY_NAME, AUTO_BACKUP_FILE)
+                        put(MediaStore.MediaColumns.MIME_TYPE, "application/json")
+                        put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/Orcamento3D")
+                    }
+                    val newUri = contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+                    if (newUri != null && writeUriBytes(newUri, bytes)) {
+                        prefs.edit().putString(KEY_MEDIA_URI, newUri.toString()).apply()
+                        wroteMedia = true
+                    }
+                } catch (_: Exception) {}
+            }
+            if (wroteMedia) anyOk = true
+        } else {
+            try {
+                val extDir = getExternalFilesDir(Environment.DIRECTORY_DOCUMENTS)
+                if (extDir != null) {
+                    File(extDir, AUTO_BACKUP_FILE).writeBytes(bytes)
+                    anyOk = true
+                }
+            } catch (_: Exception) {}
+        }
+
+        // 3) Se o usuario ja vinculou um arquivo proprio (ex.: Google Drive), mantem atualizado tambem
+        val userUri = prefs.getString(KEY_USER_URI, null)
+        if (!userUri.isNullOrBlank()) {
+            if (writeUriBytes(Uri.parse(userUri), bytes)) anyOk = true
+        }
+
+        return anyOk
     }
 
     private fun handleBack() {
@@ -202,5 +334,9 @@ class MainActivity : Activity() {
     companion object {
         private const val REQ_FILE = 7
         private const val REQ_BACKUP_SAVE = 8
+        private const val PREFS_NAME = "orca3d_backup_prefs"
+        private const val KEY_MEDIA_URI = "media_backup_uri"
+        private const val KEY_USER_URI = "user_backup_uri"
+        private const val AUTO_BACKUP_FILE = "Orcamento3D_backup_auto.json"
     }
 }

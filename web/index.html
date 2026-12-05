@@ -15,7 +15,7 @@
 </head>
 <body>
 <header class="top">
-  <div class="brand"><img src="icon.svg" alt=""><span>Orçamento <b>3D</b></span><span class="ver-badge" id="verBadge">v1.8</span></div>
+  <div class="brand"><img src="icon.svg" alt=""><span>Orçamento <b>3D</b></span><span class="ver-badge" id="verBadge">v1.9</span></div>
   <div class="top-sub" id="topSub">Orçamento de impressão 3D</div>
 </header>
 
@@ -184,13 +184,14 @@
   </div>
   <div class="card backup-card">
     <div class="backup-head">
-      <div>
+      <div class="backup-title-row">
         <b>Backup do histórico</b>
-        <div class="muted" id="backupStatus">Salve uma cópia para não perder seu histórico de vendas.</div>
+        <span class="bkp-pill" id="backupPill">● Automático</span>
       </div>
+      <div class="muted" id="backupStatus">Backup automático ativo — salva sozinho a cada venda ou alteração.</div>
     </div>
     <div class="backup-acts">
-      <button type="button" class="btn sm" id="btnBackupSave">💾 Salvar backup</button>
+      <button type="button" class="btn sm" id="btnBackupSave">💾 Salvar cópia</button>
       <label class="btn sm ghost" for="backupFileInput">📂 Restaurar backup</label>
       <input type="file" id="backupFileInput" accept=".json,application/json" hidden>
     </div>
@@ -289,10 +290,10 @@
   </fieldset>
 
   <fieldset class="backup-cfg">
-    <legend>💾 Backup do histórico e ajustes</legend>
-    <p class="muted" id="cfgBackupStatus" style="margin:0 0 10px">Salve um arquivo de backup para não perder suas vendas, preços e cupons ao trocar de aparelho ou reinstalar o app.</p>
+    <legend>💾 Backup automático e cópia manual</legend>
+    <p class="muted" id="cfgBackupStatus" style="margin:0 0 10px">Backup automático ativo — salva sozinho a cada venda ou alteração. Use "Salvar cópia" se quiser guardar também no Google Drive ou enviar para outro aparelho.</p>
     <div class="backup-acts" style="margin-bottom:8px">
-      <button type="button" class="btn sm" id="btnCfgBackupSave">💾 Salvar backup</button>
+      <button type="button" class="btn sm" id="btnCfgBackupSave">💾 Salvar cópia</button>
       <label class="btn sm ghost" for="backupFileInput">📂 Restaurar backup</label>
     </div>
   </fieldset>
