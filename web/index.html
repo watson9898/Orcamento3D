@@ -15,7 +15,7 @@
 </head>
 <body>
 <header class="top">
-  <div class="brand"><img src="icon.svg" alt=""><span>Orçamento <b>3D</b></span><span class="ver-badge" id="verBadge">v2.0</span></div>
+  <div class="brand"><img src="icon.svg" alt=""><span>Orçamento <b>3D</b></span><span class="ver-badge" id="verBadge">v2.2</span></div>
   <div class="top-sub" id="topSub">Engenheiro Maker 3D · Bambu Lab</div>
 </header>
 
@@ -186,9 +186,19 @@
 
 <!-- CATÁLOGO DE PEÇAS -->
 <section id="tab-cat" class="tab">
-  <input id="catSearch" class="cat-search" type="search" placeholder="🔍 Buscar peça (ex.: Harry, Dobby, Olóide, Suporte...)" autocomplete="off">
+  <div class="cat-top-bar">
+    <input id="catSearch" class="cat-search" type="search" placeholder="🔍 Buscar peça (ex.: Harry, Dobby, Olóide...)" autocomplete="off">
+    <button type="button" class="btn sm ghost" id="btnCatEditMode">✏️ Editar</button>
+  </div>
+  <div class="cat-edit-banner" id="catEditBanner" hidden>
+    <span>Modo edição: reordene (↑↓), edite preço/foto ou exclua peças.</span>
+    <div class="cat-edit-banner-acts">
+      <button type="button" class="btn sm" id="btnCatNova">＋ Nova peça</button>
+      <button type="button" class="btn sm ghost" id="btnCatRestaurar">↺ Restaurar</button>
+    </div>
+  </div>
   <div class="cat-cats" id="catCats"></div>
-  <div class="cat-count"><span id="catCountTx">Carregando catálogo...</span><span>Toque para ver ângulos</span></div>
+  <div class="cat-count"><span id="catCountTx">Carregando catálogo...</span><span id="catHintTx">Toque para ver ângulos</span></div>
   <div class="cat-grid" id="catGrid"></div>
 </section>
 
@@ -345,12 +355,55 @@
       <button type="button" class="cat-close" id="catModalClose" aria-label="Fechar">&times;</button>
     </div>
     <div class="cat-stage">
+      <video id="catModalVid" autoplay loop muted playsinline hidden></video>
       <img id="catModalImg" src="" alt="Prévia da peça">
       <span class="cat-stage-lbl" id="catModalImgLbl"></span>
     </div>
     <div class="cat-thumbs" id="catModalThumbs"></div>
     <div class="cat-specs" id="catModalSpecs"></div>
-    <button type="button" class="btn" id="btnUsarPecaCat" style="width:100%">✓ Escolher esta peça para o Orçamento</button>
+    <div class="cat-modal-acts">
+      <button type="button" class="btn" id="btnUsarPecaCat" style="flex:1">✓ Escolher para Orçamento</button>
+      <button type="button" class="btn ghost sm" id="btnEditarPecaModal" title="Editar preço, foto ou excluir">✏️ Editar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal de Edição de Peça do Catálogo -->
+<div class="cat-modal" id="catEditModal" hidden>
+  <div class="cat-sheet">
+    <div class="cat-sheet-head">
+      <div>
+        <div class="muted">Gerenciar item do catálogo</div>
+        <h3 id="catEditTitle">Editar peça</h3>
+      </div>
+      <button type="button" class="cat-close" id="catEditClose" aria-label="Fechar">&times;</button>
+    </div>
+    <div class="cat-edit-photo-row">
+      <div class="cat-edit-thumb" id="catEditThumb"><span>Sem foto</span></div>
+      <div class="cat-edit-photo-acts">
+        <label class="btn sm" for="catEditFotoInput">📷 Substituir imagem</label>
+        <input type="file" id="catEditFotoInput" accept="image/*" hidden>
+        <button type="button" class="btn sm ghost" id="btnCatEditResetFoto" hidden>↺ Foto original</button>
+      </div>
+    </div>
+    <div class="f"><label for="ceNome">Nome da peça</label><input id="ceNome" placeholder="Ex.: Chibi Harry Quadribol"></div>
+    <div class="row2">
+      <div class="f"><label for="cePreco">Preço pronto (R$)</label><input id="cePreco" inputmode="decimal" placeholder="Ex.: 45,00"></div>
+      <div class="f"><label for="ceCat">Categoria</label><input id="ceCat" list="ceCatList" placeholder="Bonecos Chibi"><datalist id="ceCatList"></datalist></div>
+    </div>
+    <div class="row3">
+      <div class="f"><label for="ceL">Larg. (cm)</label><input id="ceL" inputmode="decimal" placeholder="0"></div>
+      <div class="f"><label for="ceP">Prof. (cm)</label><input id="ceP" inputmode="decimal" placeholder="0"></div>
+      <div class="f"><label for="ceA">Alt. (cm)</label><input id="ceA" inputmode="decimal" placeholder="0"></div>
+    </div>
+    <div class="row2">
+      <div class="f"><label for="cePeso">Peso est. (g)</label><input id="cePeso" inputmode="decimal" placeholder="35"></div>
+      <div class="f"><label for="ceHoras">Tempo est. (h)</label><input id="ceHoras" inputmode="decimal" placeholder="2,0"></div>
+    </div>
+    <div class="cat-modal-acts">
+      <button type="button" class="btn" id="btnCatEditSave" style="flex:1">💾 Salvar alterações</button>
+      <button type="button" class="btn ghost sm danger" id="btnCatEditDel">🗑 Excluir</button>
+    </div>
   </div>
 </div>
 

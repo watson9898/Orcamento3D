@@ -34,6 +34,8 @@
   }
   document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => showTab(b.dataset.t));
   window.appBack = () => {
+    const em = $('catEditModal');
+    if (em && !em.hidden) { fecharEditorCatalogo(); return true; }
     const m = $('catModal');
     if (m && !m.hidden) { fecharModalCatalogo(); return true; }
     if (!$('tab-novo').classList.contains('on')) { showTab('novo'); return true; }
@@ -969,32 +971,179 @@
     }
   };
 
-  // ---------- catálogo visual de peças (Engenheiro Maker 3D) ----------
-  const CATALOGO = Array.isArray(window.CATALOGO_PECAS) ? window.CATALOGO_PECAS : [];
+  // ---------- catálogo visual de peças (Engenheiro Maker 3D — editável) ----------
+  const BASE_CATALOGO = Array.isArray(window.CATALOGO_PECAS) ? window.CATALOGO_PECAS : [];
   let catFiltro = 'Todos';
   let catBusca = '';
+  let catEditMode = false;
   let catModalItem = null;
   let catModalFoto = null;
+  let catEditId = null;      // null => nova peça
+  let catEditFotoTmp = null; // undefined = manter, null = resetar p/ original, string = dataURL nova
 
-  function renderCatCategorias() {
+  function ensureCatStore() {
+    if (!db.catalogoCustom || typeof db.catalogoCustom !== 'object') {
+      db.catalogoCustom = { order: [], deleted: [], overrides: {}, customItems: [] };
+    }
+    const cs = db.catalogoCustom;
+    if (!Array.isArray(cs.order)) cs.order = [];
+    if (!Array.isArray(cs.deleted)) cs.deleted = [];
+    if (!cs.overrides || typeof cs.overrides !== 'object') cs.overrides = {};
+    if (!Array.isArray(cs.customItems)) cs.customItems = [];
+    return cs;
+  }
+
+  function saveCatStore() {
+    window.Store.save(db, true);
+    window.Store.triggerAutoBackup(db, true);
+    updateCatShortcut();
+  }
+
+  function getCatalogoLista() {
+    const cs = ensureCatStore();
+    const deletedSet = new Set(cs.deleted);
+    const byId = new Map();
+
+    BASE_CATALOGO.forEach(p => {
+      if (deletedSet.has(p.id)) return;
+      const ov = cs.overrides[p.id] || {};
+      const fotosOrig = Array.isArray(p.fotos) ? p.fotos.slice() : [];
+      let fotos = fotosOrig;
+      if (ov.fotoCustom) {
+        fotos = [{ label: 'Foto personalizada', src: ov.fotoCustom }, ...fotosOrig];
+      }
+      byId.set(p.id, Object.assign({}, p, {
+        nome: ov.nome || p.nome,
+        categoria: ov.categoria || p.categoria,
+        preco: ov.preco > 0 ? ov.preco : (p.preco || 0),
+        dimsCm: ov.dimsCm || p.dimsCm,
+        pesoEstG: ov.pesoEstG != null ? ov.pesoEstG : p.pesoEstG,
+        horasEst: ov.horasEst != null ? ov.horasEst : p.horasEst,
+        fotos,
+        hasFotoCustom: !!ov.fotoCustom,
+        isCustom: false,
+      }));
+    });
+
+    cs.customItems.forEach(p => {
+      if (deletedSet.has(p.id)) return;
+      const ov = cs.overrides[p.id] || {};
+      const fotoSrc = ov.fotoCustom || p.fotoCustom || '';
+      const fotos = fotoSrc ? [{ label: 'Foto da peça', src: fotoSrc }] : [];
+      byId.set(p.id, Object.assign({}, p, {
+        nome: ov.nome || p.nome,
+        categoria: ov.categoria || p.categoria || 'Personalizados',
+        preco: ov.preco != null ? ov.preco : (p.preco || 0),
+        dimsCm: ov.dimsCm || p.dimsCm,
+        pesoEstG: ov.pesoEstG != null ? ov.pesoEstG : p.pesoEstG,
+        horasEst: ov.horasEst != null ? ov.horasEst : p.horasEst,
+        fotos,
+        hasFotoCustom: !!fotoSrc,
+        isCustom: true,
+      }));
+    });
+
+    // Ordenação persistida
+    const result = [];
+    const seen = new Set();
+    cs.order.forEach(id => {
+      if (byId.has(id) && !seen.has(id)) {
+        result.push(byId.get(id));
+        seen.add(id);
+      }
+    });
+    byId.forEach((item, id) => {
+      if (!seen.has(id)) {
+        result.push(item);
+        seen.add(id);
+      }
+    });
+    return result;
+  }
+
+  function updateCatShortcut() {
+    if ($('catShortcutSub')) {
+      const total = getCatalogoLista().length;
+      $('catShortcutSub').textContent = `${total} peça(s) pronta(s) com fotos de estúdio e preços`;
+    }
+  }
+
+  function moverPecaCatalogo(id, delta) {
+    const cs = ensureCatStore();
+    const lista = getCatalogoLista();
+    const ids = lista.map(p => p.id);
+    const idx = ids.indexOf(id);
+    const target = idx + delta;
+    if (idx < 0 || target < 0 || target >= ids.length) return;
+    const tmp = ids[idx];
+    ids[idx] = ids[target];
+    ids[target] = tmp;
+    cs.order = ids;
+    saveCatStore();
+    renderCatalogo();
+  }
+
+  function excluirPecaCatalogo(id) {
+    const lista = getCatalogoLista();
+    const item = lista.find(p => p.id === id);
+    if (!item) return;
+    if (!confirm(`Excluir "${item.nome}" do catálogo?`)) return;
+    const cs = ensureCatStore();
+    if (item.isCustom) {
+      cs.customItems = cs.customItems.filter(p => p.id !== id);
+    } else if (!cs.deleted.includes(id)) {
+      cs.deleted.push(id);
+    }
+    delete cs.overrides[id];
+    cs.order = cs.order.filter(x => x !== id);
+    saveCatStore();
+    fecharEditorCatalogo();
+    fecharModalCatalogo();
+    renderCatalogo();
+    toast('Peça removida do catálogo');
+  }
+
+  function restaurarCatalogoPadrao() {
+    if (!confirm('Restaurar todas as peças, ordem e fotos originais do catálogo? (Os preços personalizados também serão limpos.)')) return;
+    db.catalogoCustom = { order: [], deleted: [], overrides: {}, customItems: [] };
+    saveCatStore();
+    renderCatalogo();
+    toast('Catálogo padrão restaurado!');
+  }
+
+  function renderCatCategorias(listaCompleta) {
     const wrap = $('catCats');
     if (!wrap) return;
     const cats = ['Todos'];
-    CATALOGO.forEach(p => { if (p.categoria && !cats.includes(p.categoria)) cats.push(p.categoria); });
+    listaCompleta.forEach(p => { if (p.categoria && !cats.includes(p.categoria)) cats.push(p.categoria); });
+    if (!cats.includes(catFiltro)) catFiltro = 'Todos';
     wrap.innerHTML = cats.map(c => `<button type="button" class="chip${c === catFiltro ? ' on' : ''}" data-cat="${esc(c)}">${esc(c)}</button>`).join('');
     wrap.querySelectorAll('.chip').forEach(b => b.onclick = () => {
       catFiltro = b.dataset.cat;
       renderCatalogo();
     });
+    const dl = $('ceCatList');
+    if (dl) dl.innerHTML = cats.filter(c => c !== 'Todos').map(c => `<option value="${esc(c)}">`).join('');
   }
 
   function renderCatalogo() {
-    renderCatCategorias();
+    const todos = getCatalogoLista();
+    renderCatCategorias(todos);
     const grid = $('catGrid');
     const countEl = $('catCountTx');
+    const hintEl = $('catHintTx');
+    const banner = $('catEditBanner');
+    const btnEdit = $('btnCatEditMode');
+    if (banner) banner.hidden = !catEditMode;
+    if (btnEdit) {
+      btnEdit.textContent = catEditMode ? '✓ Concluir' : '✏️ Editar';
+      btnEdit.className = catEditMode ? 'btn sm' : 'btn sm ghost';
+    }
+    if (hintEl) hintEl.textContent = catEditMode ? 'Use ↑↓ para posição · ✏️ preço/foto' : 'Toque para ver ângulos';
     if (!grid) return;
+
     const q = catBusca.trim().toLowerCase();
-    const lista = CATALOGO.filter(p => {
+    const lista = todos.filter(p => {
       if (catFiltro !== 'Todos' && p.categoria !== catFiltro) return false;
       if (q && !p.nome.toLowerCase().includes(q) && !p.categoria.toLowerCase().includes(q)) return false;
       return true;
@@ -1004,62 +1153,219 @@
       grid.innerHTML = '<div class="vazio" style="grid-column:1/-1">Nenhuma peça encontrada com esse filtro.</div>';
       return;
     }
-    grid.innerHTML = lista.map(p => {
+    grid.innerHTML = lista.map((p, idx) => {
       const capa = (p.fotos && p.fotos[0]) ? p.fotos[0].src : '';
       const dimsTx = p.dimsCm ? `${num(p.dimsCm[0])}×${num(p.dimsCm[1])}×${num(p.dimsCm[2])} cm` : p.categoria;
       const nFotos = (p.fotos && p.fotos.length) || 0;
+      const precoTag = p.preco > 0 ? `<span class="cat-price-tag">${esc(fmtBRL(p.preco))}</span>` : '';
+      const tools = catEditMode
+        ? `<div class="cat-card-tools">
+            <button type="button" data-act="up" data-id="${esc(p.id)}" title="Subir posição"${idx === 0 ? ' disabled style="opacity:.35"' : ''}>↑</button>
+            <button type="button" data-act="down" data-id="${esc(p.id)}" title="Descer posição"${idx === lista.length - 1 ? ' disabled style="opacity:.35"' : ''}>↓</button>
+            <button type="button" data-act="edit" data-id="${esc(p.id)}" title="Editar preço e foto">✏️</button>
+            <button type="button" class="del" data-act="del" data-id="${esc(p.id)}" title="Excluir peça">🗑</button>
+          </div>`
+        : '';
+      const badgeTx = (p.video360 || p.animWebp) ? '↻ 360°' : (nFotos > 1 ? `${nFotos} ângulos` : '');
       return `<article class="cat-card" data-id="${esc(p.id)}">
         <div class="cat-img-wrap">
-          <img src="${esc(capa)}" alt="${esc(p.nome)}" loading="lazy">
-          ${nFotos > 1 ? `<span class="cat-badge">${nFotos} ângulos</span>` : ''}
+          ${capa ? `<img src="${esc(capa)}" alt="${esc(p.nome)}" loading="lazy">` : '<div style="display:grid;place-items:center;height:100%;color:var(--mut);font-size:12px">Sem foto</div>'}
+          ${precoTag}
+          ${badgeTx ? `<span class="cat-badge">${badgeTx}</span>` : ''}
         </div>
         <div class="cat-body">
           <div class="cat-name">${esc(p.nome)}</div>
           <div class="cat-meta"><span>${esc(p.categoria)}</span><span>${esc(dimsTx)}</span></div>
         </div>
+        ${tools}
       </article>`;
     }).join('');
+
     grid.querySelectorAll('.cat-card').forEach(card => {
-      card.onclick = () => {
-        const item = CATALOGO.find(x => x.id === card.dataset.id);
-        if (item) abrirModalCatalogo(item);
+      card.onclick = e => {
+        const btn = e.target.closest('button[data-act]');
+        if (btn) {
+          e.stopPropagation();
+          const act = btn.dataset.act;
+          const id = btn.dataset.id;
+          if (act === 'up') moverPecaCatalogo(id, -1);
+          else if (act === 'down') moverPecaCatalogo(id, 1);
+          else if (act === 'edit') abrirEditorCatalogo(id);
+          else if (act === 'del') excluirPecaCatalogo(id);
+          return;
+        }
+        const item = getCatalogoLista().find(x => x.id === card.dataset.id);
+        if (item) {
+          if (catEditMode) abrirEditorCatalogo(item.id);
+          else abrirModalCatalogo(item);
+        }
       };
     });
   }
 
-  function setModalFoto(fotoObj, idx) {
-    catModalFoto = fotoObj;
-    $('catModalImg').src = fotoObj.src;
-    $('catModalImgLbl').textContent = fotoObj.label || `Vista ${idx + 1}`;
+  function setModalMedia(mediaObj, idx) {
+    const vid = $('catModalVid');
+    const img = $('catModalImg');
+    if (mediaObj.type === 'video') {
+      img.hidden = true;
+      vid.hidden = false;
+      if (vid.getAttribute('src') !== mediaObj.src) {
+        vid.src = mediaObj.src;
+        vid.load();
+      }
+      vid.play().catch(() => {});
+      $('catModalImgLbl').textContent = mediaObj.label || '↻ Giro 360°';
+    } else {
+      vid.pause();
+      vid.hidden = true;
+      img.hidden = false;
+      img.src = mediaObj.src;
+      $('catModalImgLbl').textContent = mediaObj.label || `Vista ${idx + 1}`;
+      if (mediaObj.type === 'foto') catModalFoto = mediaObj;
+    }
     document.querySelectorAll('#catModalThumbs .cat-thumb').forEach((b, i) => b.classList.toggle('on', i === idx));
   }
 
   function abrirModalCatalogo(item) {
     catModalItem = item;
+    catModalFoto = (item.fotos && item.fotos[0]) || null;
     $('catModalCat').textContent = item.categoria;
     $('catModalNome').textContent = item.nome;
+
+    const medias = [];
+    if (item.video360) medias.push({ type: 'video', label: '↻ Giro 360° (MP4)', src: item.video360 });
+    else if (item.animWebp) medias.push({ type: 'anim', label: '↻ Giro 360°', src: item.animWebp });
+    (item.fotos || []).forEach(f => medias.push({ type: 'foto', label: f.label, src: f.src }));
+
     const thumbs = $('catModalThumbs');
-    thumbs.innerHTML = (item.fotos || []).map((f, i) =>
-      `<button type="button" class="cat-thumb${i === 0 ? ' on' : ''}" data-i="${i}" title="${esc(f.label)}"><img src="${esc(f.src)}" alt="${esc(f.label)}"></button>`
-    ).join('');
+    thumbs.innerHTML = medias.map((m, i) => {
+      if (m.type === 'video' || m.type === 'anim') {
+        return `<button type="button" class="cat-thumb cat-thumb-360${i === 0 ? ' on' : ''}" data-i="${i}" title="Giro 360°"><span>↻</span>360°</button>`;
+      }
+      return `<button type="button" class="cat-thumb${i === 0 ? ' on' : ''}" data-i="${i}" title="${esc(m.label)}"><img src="${esc(m.src)}" alt="${esc(m.label)}"></button>`;
+    }).join('');
     thumbs.querySelectorAll('.cat-thumb').forEach(b => {
       b.onclick = () => {
         const i = Number(b.dataset.i);
-        setModalFoto(item.fotos[i], i);
+        setModalMedia(medias[i], i);
       };
     });
-    if (item.fotos && item.fotos.length) setModalFoto(item.fotos[0], 0);
+    if (medias.length) setModalMedia(medias[0], 0);
+    else {
+      $('catModalVid').pause(); $('catModalVid').hidden = true;
+      $('catModalImg').hidden = false; $('catModalImg').src = '';
+      $('catModalImgLbl').textContent = 'Sem mídia';
+    }
 
     const pills = [];
+    if (item.preco > 0) pills.push(`<span class="cat-spec-pill">Preço: <b>${esc(fmtBRL(item.preco))}</b></span>`);
     if (item.dimsCm) pills.push(`<span class="cat-spec-pill">Medidas: <b>${num(item.dimsCm[0])} × ${num(item.dimsCm[1])} × ${num(item.dimsCm[2])} cm</b></span>`);
     if (item.pesoEstG) pills.push(`<span class="cat-spec-pill">Peso est.: <b>~${item.pesoEstG} g</b></span>`);
-    if (item.horasEst) pills.push(`<span class="cat-spec-pill">Tempo A1 est.: <b>~${fmtH(item.horasEst)}</b></span>`);
+    if (item.horasEst) pills.push(`<span class="cat-spec-pill">Tempo A1: <b>~${fmtH(item.horasEst)}</b></span>`);
     $('catModalSpecs').innerHTML = pills.join('');
     $('catModal').hidden = false;
   }
 
   function fecharModalCatalogo() {
+    const vid = $('catModalVid');
+    if (vid) { vid.pause(); vid.removeAttribute('src'); vid.load(); }
     $('catModal').hidden = true;
+  }
+
+  function abrirEditorCatalogo(id) {
+    fecharModalCatalogo();
+    const item = id ? getCatalogoLista().find(p => p.id === id) : null;
+    catEditId = item ? item.id : null;
+    catEditFotoTmp = undefined;
+
+    $('catEditTitle').textContent = item ? 'Editar peça' : 'Nova peça no catálogo';
+    $('ceNome').value = item ? item.nome : '';
+    $('cePreco').value = item && item.preco > 0 ? num(item.preco) : '';
+    $('ceCat').value = item ? item.categoria : 'Personalizados';
+    $('ceL').value = item && item.dimsCm ? num(item.dimsCm[0]) : '';
+    $('ceP').value = item && item.dimsCm ? num(item.dimsCm[1]) : '';
+    $('ceA').value = item && item.dimsCm ? num(item.dimsCm[2]) : '';
+    $('cePeso').value = item && item.pesoEstG ? num(item.pesoEstG) : '';
+    $('ceHoras').value = item && item.horasEst ? num(item.horasEst) : '';
+
+    const capa = item && item.fotos && item.fotos[0] ? item.fotos[0].src : '';
+    $('catEditThumb').innerHTML = capa ? `<img src="${esc(capa)}" alt="Foto">` : '<span>Sem foto</span>';
+    $('btnCatEditResetFoto').hidden = !(item && item.hasFotoCustom && !item.isCustom);
+    $('btnCatEditDel').hidden = !item;
+    $('catEditModal').hidden = false;
+  }
+
+  function fecharEditorCatalogo() {
+    $('catEditModal').hidden = true;
+  }
+
+  function handleCatEditFoto(e) {
+    const f = e.target.files[0]; e.target.value = '';
+    if (!f) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const MAX = 600;
+        let w = img.width, h = img.height;
+        if (w > MAX || h > MAX) {
+          if (w > h) { h = Math.round(h * MAX / w); w = MAX; }
+          else { w = Math.round(w * MAX / h); h = MAX; }
+        }
+        const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+        cv.getContext('2d').drawImage(img, 0, 0, w, h);
+        catEditFotoTmp = cv.toDataURL('image/jpeg', 0.8);
+        $('catEditThumb').innerHTML = `<img src="${catEditFotoTmp}" alt="Nova foto">`;
+        $('btnCatEditResetFoto').hidden = false;
+        toast('Nova imagem carregada (toque em Salvar)');
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(f);
+  }
+
+  function salvarEditorCatalogo() {
+    const nome = $('ceNome').value.trim();
+    if (!nome) { toast('Digite o nome da peça'); $('ceNome').focus(); return; }
+    const preco = parseNum($('cePreco').value);
+    const categoria = $('ceCat').value.trim() || 'Personalizados';
+    const dL = parseNum($('ceL').value), dP = parseNum($('ceP').value), dA = parseNum($('ceA').value);
+    const dimsCm = (dL > 0 && dP > 0 && dA > 0) ? [dL, dP, dA] : null;
+    const pesoEstG = parseNum($('cePeso').value) || 0;
+    const horasEst = parseNum($('ceHoras').value) || 0;
+
+    const cs = ensureCatStore();
+    if (!catEditId) {
+      const newId = 'custom_' + Date.now();
+      cs.customItems.unshift({
+        id: newId,
+        nome,
+        categoria,
+        preco: preco > 0 ? preco : 0,
+        dimsCm,
+        pesoEstG: pesoEstG || 35,
+        horasEst: horasEst || 2,
+        fotoCustom: typeof catEditFotoTmp === 'string' ? catEditFotoTmp : '',
+      });
+      cs.order = [newId, ...getCatalogoLista().map(p => p.id).filter(x => x !== newId)];
+      toast('Nova peça adicionada ao catálogo!');
+    } else {
+      const ov = Object.assign({}, cs.overrides[catEditId] || {}, {
+        nome,
+        categoria,
+        preco: preco > 0 ? preco : 0,
+        pesoEstG: pesoEstG || undefined,
+        horasEst: horasEst || undefined,
+      });
+      if (dimsCm) ov.dimsCm = dimsCm;
+      if (catEditFotoTmp === null) delete ov.fotoCustom;
+      else if (typeof catEditFotoTmp === 'string') ov.fotoCustom = catEditFotoTmp;
+      cs.overrides[catEditId] = ov;
+      toast('Peça atualizada!');
+    }
+    saveCatStore();
+    fecharEditorCatalogo();
+    renderCatalogo();
   }
 
   async function selecionarPecaCatalogo() {
@@ -1078,6 +1384,8 @@
       $('hh').value = Math.floor(totMin / 60) || '';
       $('mm').value = totMin % 60 || '';
     }
+    $('precoManual').value = item.preco > 0 ? num(item.preco) : '';
+
     if (foto && foto.src) {
       const im = await loadImg(foto.src);
       if (im) {
@@ -1097,19 +1405,34 @@
     fecharModalCatalogo();
     update();
     showTab('novo');
-    toast(`Peça escolhida: ${item.nome}`);
+    toast(`Peça escolhida: ${item.nome}` + (item.preco > 0 ? ` (${fmtBRL(item.preco)})` : ''));
   }
 
   if ($('btnAbrirCat')) $('btnAbrirCat').onclick = () => showTab('cat');
   if ($('catSearch')) $('catSearch').addEventListener('input', e => { catBusca = e.target.value; renderCatalogo(); });
+  if ($('btnCatEditMode')) $('btnCatEditMode').onclick = () => { catEditMode = !catEditMode; renderCatalogo(); };
+  if ($('btnCatNova')) $('btnCatNova').onclick = () => abrirEditorCatalogo(null);
+  if ($('btnCatRestaurar')) $('btnCatRestaurar').onclick = restaurarCatalogoPadrao;
   if ($('catModalClose')) $('catModalClose').onclick = fecharModalCatalogo;
   if ($('catModal')) $('catModal').addEventListener('click', e => { if (e.target === $('catModal')) fecharModalCatalogo(); });
   if ($('btnUsarPecaCat')) $('btnUsarPecaCat').onclick = selecionarPecaCatalogo;
-  if ($('catShortcutSub') && CATALOGO.length) {
-    $('catShortcutSub').textContent = `${CATALOGO.length} peças prontas com fotos de estúdio e fundo branco`;
-  }
+  if ($('btnEditarPecaModal')) $('btnEditarPecaModal').onclick = () => { if (catModalItem) abrirEditorCatalogo(catModalItem.id); };
+  if ($('catEditClose')) $('catEditClose').onclick = fecharEditorCatalogo;
+  if ($('catEditModal')) $('catEditModal').addEventListener('click', e => { if (e.target === $('catEditModal')) fecharEditorCatalogo(); });
+  if ($('catEditFotoInput')) $('catEditFotoInput').addEventListener('change', handleCatEditFoto);
+  if ($('btnCatEditResetFoto')) $('btnCatEditResetFoto').onclick = () => {
+    catEditFotoTmp = null;
+    const orig = BASE_CATALOGO.find(p => p.id === catEditId);
+    const capa = orig && orig.fotos && orig.fotos[0] ? orig.fotos[0].src : '';
+    $('catEditThumb').innerHTML = capa ? `<img src="${esc(capa)}" alt="Original">` : '<span>Sem foto</span>';
+    $('btnCatEditResetFoto').hidden = true;
+    toast('Foto original restaurada (toque em Salvar)');
+  };
+  if ($('btnCatEditSave')) $('btnCatEditSave').onclick = salvarEditorCatalogo;
+  if ($('btnCatEditDel')) $('btnCatEditDel').onclick = () => { if (catEditId) excluirPecaCatalogo(catEditId); };
+  updateCatShortcut();
 
-  const APP_VERSION = 'v2.0';
+  const APP_VERSION = 'v2.2';
   const verEl = $('verBadge');
   if (verEl) verEl.textContent = APP_VERSION + ' · ' + (window.Android ? 'APK' : 'WEB');
 

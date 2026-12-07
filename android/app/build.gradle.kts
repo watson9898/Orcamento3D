@@ -10,8 +10,8 @@ android {
         applicationId = "br.com.orca3d"
         minSdk = 26
         targetSdk = 36
-        versionCode = 11
-        versionName = "2.0"
+        versionCode = 13
+        versionName = "2.2"
     }
 
     // O app em si e a pasta ../../web (HTML/JS). A pasta web/test nao vai para o APK.

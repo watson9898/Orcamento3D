@@ -1,4 +1,4 @@
-// Gerado automaticamente de MIDIA_PUBLICACAO (somente imagens otimizadas, sem videos no APK)
+// Gerado automaticamente de MIDIA_PUBLICACAO (fotos otimizadas + videos/animacoes 360°)
 window.CATALOGO_PECAS = [
   {
     "id": "01_01_oloide_classico",
@@ -28,7 +28,9 @@ window.CATALOGO_PECAS = [
         "label": "Lateral",
         "src": "catalogo_midia/01_01_oloide_classico_4.jpg"
       }
-    ]
+    ],
+    "video360": "catalogo_midia/01_01_oloide_classico_360.mp4",
+    "animWebp": null
   },
   {
     "id": "01_02_esfericon",
@@ -58,7 +60,9 @@ window.CATALOGO_PECAS = [
         "label": "Lateral",
         "src": "catalogo_midia/01_02_esfericon_4.jpg"
       }
-    ]
+    ],
+    "video360": "catalogo_midia/01_02_esfericon_360.mp4",
+    "animWebp": null
   },
   {
     "id": "01_03_roller_sqrt2",
@@ -88,7 +92,9 @@ window.CATALOGO_PECAS = [
         "label": "Lateral",
         "src": "catalogo_midia/01_03_roller_sqrt2_4.jpg"
       }
-    ]
+    ],
+    "video360": "catalogo_midia/01_03_roller_sqrt2_360.mp4",
+    "animWebp": null
   },
   {
     "id": "01_04_oloide_eliptico",
@@ -118,7 +124,9 @@ window.CATALOGO_PECAS = [
         "label": "Lateral",
         "src": "catalogo_midia/01_04_oloide_eliptico_4.jpg"
       }
-    ]
+    ],
+    "video360": "catalogo_midia/01_04_oloide_eliptico_360.mp4",
+    "animWebp": null
   },
   {
     "id": "01_05_hexasphericon",
@@ -148,7 +156,9 @@ window.CATALOGO_PECAS = [
         "label": "Lateral",
         "src": "catalogo_midia/01_05_hexasphericon_4.jpg"
       }
-    ]
+    ],
+    "video360": "catalogo_midia/01_05_hexasphericon_360.mp4",
+    "animWebp": null
   },
   {
     "id": "01_06_quadriloide",
@@ -178,7 +188,9 @@ window.CATALOGO_PECAS = [
         "label": "Lateral",
         "src": "catalogo_midia/01_06_quadriloide_4.jpg"
       }
-    ]
+    ],
+    "video360": "catalogo_midia/01_06_quadriloide_360.mp4",
+    "animWebp": null
   },
   {
     "id": "01_07_triloide",
@@ -208,7 +220,9 @@ window.CATALOGO_PECAS = [
         "label": "Lateral",
         "src": "catalogo_midia/01_07_triloide_4.jpg"
       }
-    ]
+    ],
+    "video360": "catalogo_midia/01_07_triloide_360.mp4",
+    "animWebp": null
   },
   {
     "id": "01_08_oloide_reuleaux",
@@ -238,7 +252,9 @@ window.CATALOGO_PECAS = [
         "label": "Lateral",
         "src": "catalogo_midia/01_08_oloide_reuleaux_4.jpg"
       }
-    ]
+    ],
+    "video360": "catalogo_midia/01_08_oloide_reuleaux_360.mp4",
+    "animWebp": null
   },
   {
     "id": "02_funko_pop_01_harry_potter_quadribol_95mm",
@@ -268,7 +284,9 @@ window.CATALOGO_PECAS = [
         "label": "Lateral",
         "src": "catalogo_midia/02_funko_pop_01_harry_potter_quadribol_95mm_4.jpg"
       }
-    ]
+    ],
+    "video360": "catalogo_midia/02_funko_pop_01_harry_potter_quadribol_95mm_360.mp4",
+    "animWebp": null
   },
   {
     "id": "02_funko_pop_02_ron_weasley_95mm",
@@ -298,7 +316,9 @@ window.CATALOGO_PECAS = [
         "label": "Lateral",
         "src": "catalogo_midia/02_funko_pop_02_ron_weasley_95mm_4.jpg"
       }
-    ]
+    ],
+    "video360": "catalogo_midia/02_funko_pop_02_ron_weasley_95mm_360.mp4",
+    "animWebp": null
   },
   {
     "id": "02_funko_pop_03_hermione_granger_95mm",
@@ -328,7 +348,9 @@ window.CATALOGO_PECAS = [
         "label": "Lateral",
         "src": "catalogo_midia/02_funko_pop_03_hermione_granger_95mm_4.jpg"
       }
-    ]
+    ],
+    "video360": "catalogo_midia/02_funko_pop_03_hermione_granger_95mm_360.mp4",
+    "animWebp": null
   },
   {
     "id": "02_funko_pop_04_albus_dumbledore_95mm",
@@ -358,7 +380,9 @@ window.CATALOGO_PECAS = [
         "label": "Lateral",
         "src": "catalogo_midia/02_funko_pop_04_albus_dumbledore_95mm_4.jpg"
       }
-    ]
+    ],
+    "video360": "catalogo_midia/02_funko_pop_04_albus_dumbledore_95mm_360.mp4",
+    "animWebp": null
   },
   {
     "id": "02_funko_pop_05_severus_snape_95mm",
@@ -388,7 +412,9 @@ window.CATALOGO_PECAS = [
         "label": "Lateral",
         "src": "catalogo_midia/02_funko_pop_05_severus_snape_95mm_4.jpg"
       }
-    ]
+    ],
+    "video360": "catalogo_midia/02_funko_pop_05_severus_snape_95mm_360.mp4",
+    "animWebp": null
   },
   {
     "id": "02_funko_pop_06_lord_voldemort_95mm",
@@ -418,7 +444,9 @@ window.CATALOGO_PECAS = [
         "label": "Lateral",
         "src": "catalogo_midia/02_funko_pop_06_lord_voldemort_95mm_4.jpg"
       }
-    ]
+    ],
+    "video360": "catalogo_midia/02_funko_pop_06_lord_voldemort_95mm_360.mp4",
+    "animWebp": null
   },
   {
     "id": "02_funko_pop_07_rubeus_hagrid_150mm_supersized",
@@ -448,7 +476,9 @@ window.CATALOGO_PECAS = [
         "label": "Lateral",
         "src": "catalogo_midia/02_funko_pop_07_rubeus_hagrid_150mm_supersized_4.jpg"
       }
-    ]
+    ],
+    "video360": "catalogo_midia/02_funko_pop_07_rubeus_hagrid_150mm_supersized_360.mp4",
+    "animWebp": null
   },
   {
     "id": "02_funko_pop_08_dobby_85mm",
@@ -478,7 +508,9 @@ window.CATALOGO_PECAS = [
         "label": "Lateral",
         "src": "catalogo_midia/02_funko_pop_08_dobby_85mm_4.jpg"
       }
-    ]
+    ],
+    "video360": "catalogo_midia/02_funko_pop_08_dobby_85mm_360.mp4",
+    "animWebp": null
   },
   {
     "id": "02_funko_pop_09_hedwig_95mm",
@@ -508,7 +540,9 @@ window.CATALOGO_PECAS = [
         "label": "Lateral",
         "src": "catalogo_midia/02_funko_pop_09_hedwig_95mm_4.jpg"
       }
-    ]
+    ],
+    "video360": "catalogo_midia/02_funko_pop_09_hedwig_95mm_360.mp4",
+    "animWebp": null
   },
   {
     "id": "02_funko_pop_10_patronus_harry_cervo_95mm",
@@ -538,7 +572,9 @@ window.CATALOGO_PECAS = [
         "label": "Lateral",
         "src": "catalogo_midia/02_funko_pop_10_patronus_harry_cervo_95mm_4.jpg"
       }
-    ]
+    ],
+    "video360": "catalogo_midia/02_funko_pop_10_patronus_harry_cervo_95mm_360.mp4",
+    "animWebp": null
   },
   {
     "id": "02_funko_pop_11_patronus_hermione_lontra_95mm",
@@ -568,7 +604,9 @@ window.CATALOGO_PECAS = [
         "label": "Lateral",
         "src": "catalogo_midia/02_funko_pop_11_patronus_hermione_lontra_95mm_4.jpg"
       }
-    ]
+    ],
+    "video360": "catalogo_midia/02_funko_pop_11_patronus_hermione_lontra_95mm_360.mp4",
+    "animWebp": null
   },
   {
     "id": "02_funko_pop_12_patronus_snape_corca_95mm",
@@ -598,7 +636,9 @@ window.CATALOGO_PECAS = [
         "label": "Lateral",
         "src": "catalogo_midia/02_funko_pop_12_patronus_snape_corca_95mm_4.jpg"
       }
-    ]
+    ],
+    "video360": "catalogo_midia/02_funko_pop_12_patronus_snape_corca_95mm_360.mp4",
+    "animWebp": null
   },
   {
     "id": "02_funko_pop_13_patronus_dumbledore_fenix_95mm",
@@ -628,7 +668,9 @@ window.CATALOGO_PECAS = [
         "label": "Lateral",
         "src": "catalogo_midia/02_funko_pop_13_patronus_dumbledore_fenix_95mm_4.jpg"
       }
-    ]
+    ],
+    "video360": "catalogo_midia/02_funko_pop_13_patronus_dumbledore_fenix_95mm_360.mp4",
+    "animWebp": null
   },
   {
     "id": "02_funko_pop_14_patronus_lupin_lobo_95mm",
@@ -658,7 +700,9 @@ window.CATALOGO_PECAS = [
         "label": "Lateral",
         "src": "catalogo_midia/02_funko_pop_14_patronus_lupin_lobo_95mm_4.jpg"
       }
-    ]
+    ],
+    "video360": "catalogo_midia/02_funko_pop_14_patronus_lupin_lobo_95mm_360.mp4",
+    "animWebp": null
   },
   {
     "id": "02_sirius_black_as_dog_chibi_3d_print",
@@ -688,7 +732,9 @@ window.CATALOGO_PECAS = [
         "label": "Lateral",
         "src": "catalogo_midia/02_sirius_black_as_dog_chibi_3d_print_4.jpg"
       }
-    ]
+    ],
+    "video360": "catalogo_midia/02_sirius_black_as_dog_chibi_3d_print_360.mp4",
+    "animWebp": null
   },
   {
     "id": "03_02_harry",
@@ -718,7 +764,9 @@ window.CATALOGO_PECAS = [
         "label": "Lateral",
         "src": "catalogo_midia/03_02_harry_4.jpg"
       }
-    ]
+    ],
+    "video360": "catalogo_midia/03_02_harry_360.mp4",
+    "animWebp": null
   },
   {
     "id": "03_03_patron",
@@ -748,7 +796,9 @@ window.CATALOGO_PECAS = [
         "label": "Lateral",
         "src": "catalogo_midia/03_03_patron_4.jpg"
       }
-    ]
+    ],
+    "video360": "catalogo_midia/03_03_patron_360.mp4",
+    "animWebp": null
   },
   {
     "id": "03_06_dementor",
@@ -778,7 +828,9 @@ window.CATALOGO_PECAS = [
         "label": "Lateral",
         "src": "catalogo_midia/03_06_dementor_4.jpg"
       }
-    ]
+    ],
+    "video360": null,
+    "animWebp": null
   },
   {
     "id": "03_08_dementor",
@@ -808,7 +860,9 @@ window.CATALOGO_PECAS = [
         "label": "Lateral",
         "src": "catalogo_midia/03_08_dementor_4.jpg"
       }
-    ]
+    ],
+    "video360": null,
+    "animWebp": null
   },
   {
     "id": "03_3demon_book_nook_box",
@@ -838,7 +892,9 @@ window.CATALOGO_PECAS = [
         "label": "Lateral",
         "src": "catalogo_midia/03_3demon_book_nook_box_4.jpg"
       }
-    ]
+    ],
+    "video360": "catalogo_midia/03_3demon_book_nook_box_360.mp4",
+    "animWebp": null
   },
   {
     "id": "04_chaveiro_coracao_anatomico",
@@ -860,7 +916,9 @@ window.CATALOGO_PECAS = [
         "label": "Vista 3",
         "src": "catalogo_midia/04_chaveiro_coracao_anatomico_3.jpg"
       }
-    ]
+    ],
+    "video360": null,
+    "animWebp": "catalogo_midia/04_chaveiro_coracao_anatomico_360.webp"
   },
   {
     "id": "04_dra_ana_helisa_porta_canetas",
@@ -890,7 +948,9 @@ window.CATALOGO_PECAS = [
         "label": "Lateral",
         "src": "catalogo_midia/04_dra_ana_helisa_porta_canetas_4.jpg"
       }
-    ]
+    ],
+    "video360": "catalogo_midia/04_dra_ana_helisa_porta_canetas_360.mp4",
+    "animWebp": null
   },
   {
     "id": "04_suporte_colar_medico_3d",
@@ -912,7 +972,9 @@ window.CATALOGO_PECAS = [
         "label": "Vista 3",
         "src": "catalogo_midia/04_suporte_colar_medico_3d_3.jpg"
       }
-    ]
+    ],
+    "video360": null,
+    "animWebp": "catalogo_midia/04_suporte_colar_medico_3d_360.webp"
   },
   {
     "id": "05_escultura_harry_potter_100mm",
@@ -934,7 +996,9 @@ window.CATALOGO_PECAS = [
         "label": "Vista 3",
         "src": "catalogo_midia/05_escultura_harry_potter_100mm_3.jpg"
       }
-    ]
+    ],
+    "video360": null,
+    "animWebp": "catalogo_midia/05_escultura_harry_potter_100mm_360.webp"
   },
   {
     "id": "05_patronus_colecionavel",
@@ -956,7 +1020,9 @@ window.CATALOGO_PECAS = [
         "label": "Vista 3",
         "src": "catalogo_midia/05_patronus_colecionavel_3.jpg"
       }
-    ]
+    ],
+    "video360": null,
+    "animWebp": "catalogo_midia/05_patronus_colecionavel_360.webp"
   },
   {
     "id": "05_placa_plataforma_9_34_v1",
@@ -978,7 +1044,9 @@ window.CATALOGO_PECAS = [
         "label": "Vista 3",
         "src": "catalogo_midia/05_placa_plataforma_9_34_v1_3.jpg"
       }
-    ]
+    ],
+    "video360": null,
+    "animWebp": "catalogo_midia/05_placa_plataforma_9_34_v1_360.webp"
   },
   {
     "id": "05_placa_plataforma_9_34_v2",
@@ -1000,7 +1068,9 @@ window.CATALOGO_PECAS = [
         "label": "Vista 3",
         "src": "catalogo_midia/05_placa_plataforma_9_34_v2_3.jpg"
       }
-    ]
+    ],
+    "video360": null,
+    "animWebp": "catalogo_midia/05_placa_plataforma_9_34_v2_360.webp"
   },
   {
     "id": "05_pomo_de_ouro_harry_potter",
@@ -1018,7 +1088,9 @@ window.CATALOGO_PECAS = [
         "label": "Vista 2",
         "src": "catalogo_midia/05_pomo_de_ouro_harry_potter_2.jpg"
       }
-    ]
+    ],
+    "video360": null,
+    "animWebp": "catalogo_midia/05_pomo_de_ouro_harry_potter_360.webp"
   },
   {
     "id": "05_reliquias_da_morte_3d",
@@ -1040,7 +1112,9 @@ window.CATALOGO_PECAS = [
         "label": "Vista 3",
         "src": "catalogo_midia/05_reliquias_da_morte_3d_3.jpg"
       }
-    ]
+    ],
+    "video360": null,
+    "animWebp": "catalogo_midia/05_reliquias_da_morte_3d_360.webp"
   },
   {
     "id": "06_suporte_notebook_ergonomico",
@@ -1062,6 +1136,8 @@ window.CATALOGO_PECAS = [
         "label": "Vista 3",
         "src": "catalogo_midia/06_suporte_notebook_ergonomico_3.jpg"
       }
-    ]
+    ],
+    "video360": null,
+    "animWebp": "catalogo_midia/06_suporte_notebook_ergonomico_360.webp"
   }
 ];

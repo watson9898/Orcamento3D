@@ -231,6 +231,15 @@ legend { padding: 0 6px; color: var(--acc2); font-weight: 700; font-size: 14px; 
 .cat-shortcut span { display: block; font-size: 12px; color: var(--mut); margin-top: 1px; }
 .cat-shortcut-arr { font-size: 18px; color: var(--acc2); font-weight: 700; flex: none; }
 
+.cat-top-bar { display: flex; gap: 8px; align-items: center; margin: 8px 0 8px; }
+.cat-top-bar .cat-search { margin: 0; flex: 1; }
+.cat-top-bar .btn { flex: none; padding: 11px 12px; }
+.cat-edit-banner {
+  background: #0F2819; border: 1px solid #1F5B36; border-radius: 12px; padding: 10px 12px; margin-bottom: 10px;
+  display: flex; flex-direction: column; gap: 8px; font-size: 12px; color: var(--tx);
+}
+.cat-edit-banner[hidden] { display: none; }
+.cat-edit-banner-acts { display: flex; gap: 8px; }
 .cat-search { width: 100%; background: var(--card); border: 1px solid var(--line); border-radius: 13px; padding: 11px 14px; outline: none; margin: 8px 0 10px; }
 .cat-search:focus { border-color: var(--acc); }
 .cat-cats { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; scrollbar-width: none; }
@@ -250,6 +259,27 @@ legend { padding: 0 6px; color: var(--acc2); font-weight: 700; font-size: 14px; 
   position: absolute; right: 6px; bottom: 6px; background: #0D1012cc; color: var(--acc2);
   border: 1px solid #00AE4266; font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 999px;
 }
+.cat-price-tag {
+  position: absolute; left: 6px; top: 6px; background: var(--acc); color: #07120B;
+  font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: 999px; box-shadow: 0 2px 8px #0008;
+  font-variant-numeric: tabular-nums;
+}
+.cat-card-tools {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 6px 8px 8px;
+  border-top: 1px solid var(--line); background: #101418;
+}
+.cat-card-tools button {
+  border: 1px solid var(--line); background: var(--card2); color: var(--tx); border-radius: 8px;
+  padding: 6px 0; font-size: 13px; font-weight: 700; cursor: pointer;
+}
+.cat-card-tools button:active { transform: scale(.94); border-color: var(--acc); }
+.cat-card-tools button.del { color: var(--err); border-color: #5C2626; }
+.cat-modal-acts { display: flex; gap: 8px; align-items: center; }
+.btn.danger { color: var(--err); border-color: #5C2626; }
+.cat-edit-photo-row { display: flex; gap: 12px; align-items: center; background: var(--card2); border: 1px solid var(--line); border-radius: 14px; padding: 10px; }
+.cat-edit-thumb { width: 76px; height: 76px; border-radius: 10px; overflow: hidden; background: #0D1012; border: 1px solid var(--line); display: grid; place-items: center; flex: none; font-size: 11px; color: var(--mut); }
+.cat-edit-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.cat-edit-photo-acts { display: flex; flex-direction: column; gap: 6px; flex: 1; }
 .cat-body { padding: 9px 10px 10px; display: flex; flex-direction: column; gap: 3px; }
 .cat-name { font-size: 13px; font-weight: 700; line-height: 1.25; color: var(--tx); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .cat-meta { font-size: 11px; color: var(--mut); display: flex; justify-content: space-between; gap: 6px; }
@@ -269,7 +299,13 @@ legend { padding: 0 6px; color: var(--acc2); font-weight: 700; font-size: 14px; 
 .cat-sheet-head h3 { margin: 0; font-size: 17px; line-height: 1.25; }
 .cat-close { width: 34px; height: 34px; border-radius: 10px; border: 1px solid var(--line); background: var(--card2); color: var(--tx); font-size: 20px; line-height: 1; cursor: pointer; flex: none; }
 .cat-stage { width: 100%; aspect-ratio: 1 / 1; border-radius: 14px; overflow: hidden; background: #0B0E11; border: 1px solid var(--line); position: relative; }
-.cat-stage img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.cat-stage img, .cat-stage video { width: 100%; height: 100%; object-fit: contain; display: block; }
+.cat-stage img[hidden], .cat-stage video[hidden] { display: none; }
+.cat-thumb-360 {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  background: #0F2819; color: var(--acc2); font-size: 11px; font-weight: 800;
+}
+.cat-thumb-360 span { font-size: 20px; line-height: 1; }
 .cat-stage-lbl { position: absolute; left: 10px; top: 10px; background: #0D1012cc; color: var(--acc2); border: 1px solid #00AE4266; font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px; }
 .cat-thumbs { display: flex; gap: 8px; overflow-x: auto; padding: 2px 0; }
 .cat-thumb {

@@ -37,11 +37,12 @@ class MainActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         web = WebView(this)
-        web.setBackgroundColor(Color.parseColor("#16130F"))
+        web.setBackgroundColor(Color.parseColor("#0D1012"))
         with(web.settings) {
             javaScriptEnabled = true
             domStorageEnabled = true          // localStorage = ajustes e historico
             allowFileAccess = false
+            mediaPlaybackRequiresUserGesture = false
             textZoom = 100
         }
         web.addJavascriptInterface(Bridge(), "Android")
