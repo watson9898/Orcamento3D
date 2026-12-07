@@ -26,6 +26,7 @@
   function showTab(t) {
     document.querySelectorAll('.tab').forEach(s => s.classList.toggle('on', s.id === 'tab-' + t));
     document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
+    if (t === 'cat') renderCatalogo();
     if (t === 'hist') renderHist();
     if (t === 'ia') renderIaTab();
     if (t === 'cfg') { renderCfg(); renderCfgCupons(); renderCfgAi(); renderBackupStatus(); }
@@ -33,6 +34,8 @@
   }
   document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => showTab(b.dataset.t));
   window.appBack = () => {
+    const m = $('catModal');
+    if (m && !m.hidden) { fecharModalCatalogo(); return true; }
     if (!$('tab-novo').classList.contains('on')) { showTab('novo'); return true; }
     return false;
   };
@@ -387,15 +390,15 @@
     // Fundo branco limpo
     x.fillStyle = '#FFFFFF'; x.fillRect(0, 0, W, H);
 
-    // Cabecalho escuro com detalhe ambar
-    x.fillStyle = '#1E1914'; x.fillRect(0, 0, W, 230);
-    x.fillStyle = '#F2A33A'; x.fillRect(0, 220, W, 10);
+    // Cabecalho escuro Carbon com faixa verde Bambu Lab
+    x.fillStyle = '#101518'; x.fillRect(0, 0, W, 230);
+    x.fillStyle = '#00AE42'; x.fillRect(0, 220, W, 10);
 
-    x.fillStyle = '#FFC877'; x.font = font(700, 26); x.fillText('ORÇAMENTO', 84, 88);
+    x.fillStyle = '#24E06B'; x.font = font(700, 26); x.fillText('ORÇAMENTO · ENGENHEIRO MAKER 3D', 84, 88);
     x.fillStyle = '#FFFFFF'; x.font = font(800, 56);
-    x.fillText(c.nomeNegocio || 'Impressão 3D', 84, 156);
+    x.fillText(c.nomeNegocio || 'Engenheiro Maker 3D', 84, 156);
 
-    x.fillStyle = '#C9BFB3'; x.font = font(400, 26);
+    x.fillStyle = '#B8C4CE'; x.font = font(400, 26);
     const dt = 'Emitido em ' + new Date().toLocaleDateString('pt-BR');
     x.textAlign = 'right'; x.fillText(dt, W - 84, 152); x.textAlign = 'left';
 
@@ -464,9 +467,9 @@
     const pixVal = job.pix || c.chavePix || '';
     const minBottom = pixVal ? (cardH + 220) : (cardH + 100);
     const cardY = Math.max(y, H - minBottom);
-    x.fillStyle = '#FAF6F0';
+    x.fillStyle = '#F2F9F4';
     x.beginPath(); x.roundRect(84, cardY, W - 168, cardH, 26); x.fill();
-    x.strokeStyle = '#E8C592'; x.lineWidth = 3; x.stroke();
+    x.strokeStyle = '#00AE42'; x.lineWidth = 3; x.stroke();
 
     let vy = cardY + 52;
     if (hasDisc) {
@@ -966,7 +969,147 @@
     }
   };
 
-  const APP_VERSION = 'v1.9';
+  // ---------- catálogo visual de peças (Engenheiro Maker 3D) ----------
+  const CATALOGO = Array.isArray(window.CATALOGO_PECAS) ? window.CATALOGO_PECAS : [];
+  let catFiltro = 'Todos';
+  let catBusca = '';
+  let catModalItem = null;
+  let catModalFoto = null;
+
+  function renderCatCategorias() {
+    const wrap = $('catCats');
+    if (!wrap) return;
+    const cats = ['Todos'];
+    CATALOGO.forEach(p => { if (p.categoria && !cats.includes(p.categoria)) cats.push(p.categoria); });
+    wrap.innerHTML = cats.map(c => `<button type="button" class="chip${c === catFiltro ? ' on' : ''}" data-cat="${esc(c)}">${esc(c)}</button>`).join('');
+    wrap.querySelectorAll('.chip').forEach(b => b.onclick = () => {
+      catFiltro = b.dataset.cat;
+      renderCatalogo();
+    });
+  }
+
+  function renderCatalogo() {
+    renderCatCategorias();
+    const grid = $('catGrid');
+    const countEl = $('catCountTx');
+    if (!grid) return;
+    const q = catBusca.trim().toLowerCase();
+    const lista = CATALOGO.filter(p => {
+      if (catFiltro !== 'Todos' && p.categoria !== catFiltro) return false;
+      if (q && !p.nome.toLowerCase().includes(q) && !p.categoria.toLowerCase().includes(q)) return false;
+      return true;
+    });
+    if (countEl) countEl.textContent = `${lista.length} peça(s) pronta(s)`;
+    if (!lista.length) {
+      grid.innerHTML = '<div class="vazio" style="grid-column:1/-1">Nenhuma peça encontrada com esse filtro.</div>';
+      return;
+    }
+    grid.innerHTML = lista.map(p => {
+      const capa = (p.fotos && p.fotos[0]) ? p.fotos[0].src : '';
+      const dimsTx = p.dimsCm ? `${num(p.dimsCm[0])}×${num(p.dimsCm[1])}×${num(p.dimsCm[2])} cm` : p.categoria;
+      const nFotos = (p.fotos && p.fotos.length) || 0;
+      return `<article class="cat-card" data-id="${esc(p.id)}">
+        <div class="cat-img-wrap">
+          <img src="${esc(capa)}" alt="${esc(p.nome)}" loading="lazy">
+          ${nFotos > 1 ? `<span class="cat-badge">${nFotos} ângulos</span>` : ''}
+        </div>
+        <div class="cat-body">
+          <div class="cat-name">${esc(p.nome)}</div>
+          <div class="cat-meta"><span>${esc(p.categoria)}</span><span>${esc(dimsTx)}</span></div>
+        </div>
+      </article>`;
+    }).join('');
+    grid.querySelectorAll('.cat-card').forEach(card => {
+      card.onclick = () => {
+        const item = CATALOGO.find(x => x.id === card.dataset.id);
+        if (item) abrirModalCatalogo(item);
+      };
+    });
+  }
+
+  function setModalFoto(fotoObj, idx) {
+    catModalFoto = fotoObj;
+    $('catModalImg').src = fotoObj.src;
+    $('catModalImgLbl').textContent = fotoObj.label || `Vista ${idx + 1}`;
+    document.querySelectorAll('#catModalThumbs .cat-thumb').forEach((b, i) => b.classList.toggle('on', i === idx));
+  }
+
+  function abrirModalCatalogo(item) {
+    catModalItem = item;
+    $('catModalCat').textContent = item.categoria;
+    $('catModalNome').textContent = item.nome;
+    const thumbs = $('catModalThumbs');
+    thumbs.innerHTML = (item.fotos || []).map((f, i) =>
+      `<button type="button" class="cat-thumb${i === 0 ? ' on' : ''}" data-i="${i}" title="${esc(f.label)}"><img src="${esc(f.src)}" alt="${esc(f.label)}"></button>`
+    ).join('');
+    thumbs.querySelectorAll('.cat-thumb').forEach(b => {
+      b.onclick = () => {
+        const i = Number(b.dataset.i);
+        setModalFoto(item.fotos[i], i);
+      };
+    });
+    if (item.fotos && item.fotos.length) setModalFoto(item.fotos[0], 0);
+
+    const pills = [];
+    if (item.dimsCm) pills.push(`<span class="cat-spec-pill">Medidas: <b>${num(item.dimsCm[0])} × ${num(item.dimsCm[1])} × ${num(item.dimsCm[2])} cm</b></span>`);
+    if (item.pesoEstG) pills.push(`<span class="cat-spec-pill">Peso est.: <b>~${item.pesoEstG} g</b></span>`);
+    if (item.horasEst) pills.push(`<span class="cat-spec-pill">Tempo A1 est.: <b>~${fmtH(item.horasEst)}</b></span>`);
+    $('catModalSpecs').innerHTML = pills.join('');
+    $('catModal').hidden = false;
+  }
+
+  function fecharModalCatalogo() {
+    $('catModal').hidden = true;
+  }
+
+  async function selecionarPecaCatalogo() {
+    if (!catModalItem) return;
+    const item = catModalItem;
+    const foto = catModalFoto || (item.fotos && item.fotos[0]);
+    $('peca').value = item.nome;
+    if (item.dimsCm && item.dimsCm.length === 3) {
+      $('dimL').value = num(item.dimsCm[0]);
+      $('dimP').value = num(item.dimsCm[1]);
+      $('dimA').value = num(item.dimsCm[2]);
+    }
+    if (item.pesoEstG) $('gramas').value = num(item.pesoEstG);
+    if (item.horasEst) {
+      const totMin = Math.round(item.horasEst * 60);
+      $('hh').value = Math.floor(totMin / 60) || '';
+      $('mm').value = totMin % 60 || '';
+    }
+    if (foto && foto.src) {
+      const im = await loadImg(foto.src);
+      if (im) {
+        const cv = document.createElement('canvas');
+        cv.width = im.naturalWidth || im.width;
+        cv.height = im.naturalHeight || im.height;
+        cv.getContext('2d').drawImage(im, 0, 0);
+        try {
+          setPreview(cv.toDataURL('image/jpeg', 0.9), `Catálogo (${foto.label}): ${item.nome}`);
+        } catch (e) {
+          setPreview(foto.src, `Catálogo (${foto.label}): ${item.nome}`);
+        }
+      } else {
+        setPreview(foto.src, `Catálogo (${foto.label}): ${item.nome}`);
+      }
+    }
+    fecharModalCatalogo();
+    update();
+    showTab('novo');
+    toast(`Peça escolhida: ${item.nome}`);
+  }
+
+  if ($('btnAbrirCat')) $('btnAbrirCat').onclick = () => showTab('cat');
+  if ($('catSearch')) $('catSearch').addEventListener('input', e => { catBusca = e.target.value; renderCatalogo(); });
+  if ($('catModalClose')) $('catModalClose').onclick = fecharModalCatalogo;
+  if ($('catModal')) $('catModal').addEventListener('click', e => { if (e.target === $('catModal')) fecharModalCatalogo(); });
+  if ($('btnUsarPecaCat')) $('btnUsarPecaCat').onclick = selecionarPecaCatalogo;
+  if ($('catShortcutSub') && CATALOGO.length) {
+    $('catShortcutSub').textContent = `${CATALOGO.length} peças prontas com fotos de estúdio e fundo branco`;
+  }
+
+  const APP_VERSION = 'v2.0';
   const verEl = $('verBadge');
   if (verEl) verEl.textContent = APP_VERSION + ' · ' + (window.Android ? 'APK' : 'WEB');
 

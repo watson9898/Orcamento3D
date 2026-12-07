@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#16130F">
+<meta name="theme-color" content="#0D1012">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Orçamento 3D">
@@ -15,13 +15,24 @@
 </head>
 <body>
 <header class="top">
-  <div class="brand"><img src="icon.svg" alt=""><span>Orçamento <b>3D</b></span><span class="ver-badge" id="verBadge">v1.9</span></div>
-  <div class="top-sub" id="topSub">Orçamento de impressão 3D</div>
+  <div class="brand"><img src="icon.svg" alt=""><span>Orçamento <b>3D</b></span><span class="ver-badge" id="verBadge">v2.0</span></div>
+  <div class="top-sub" id="topSub">Engenheiro Maker 3D · Bambu Lab</div>
 </header>
 
 <main>
 <!-- ORÇAMENTO -->
 <section id="tab-novo" class="tab on">
+  <button type="button" class="cat-shortcut" id="btnAbrirCat">
+    <div class="cat-shortcut-l">
+      <div class="cat-shortcut-ic">📦</div>
+      <div>
+        <b>Escolher peça do Catálogo</b>
+        <span id="catShortcutSub">Ver fotos de estúdio e preencher o orçamento automático</span>
+      </div>
+    </div>
+    <span class="cat-shortcut-arr">›</span>
+  </button>
+
   <label class="drop" id="drop">
     <input type="file" id="arquivo" accept=".stl,.3mf,.gcode,application/octet-stream">
     <div class="drop-ic">⇪</div>
@@ -173,6 +184,14 @@
   </div>
 </section>
 
+<!-- CATÁLOGO DE PEÇAS -->
+<section id="tab-cat" class="tab">
+  <input id="catSearch" class="cat-search" type="search" placeholder="🔍 Buscar peça (ex.: Harry, Dobby, Olóide, Suporte...)" autocomplete="off">
+  <div class="cat-cats" id="catCats"></div>
+  <div class="cat-count"><span id="catCountTx">Carregando catálogo...</span><span>Toque para ver ângulos</span></div>
+  <div class="cat-grid" id="catGrid"></div>
+</section>
+
 <!-- HISTÓRICO -->
 <section id="tab-hist" class="tab">
   <div class="card retorno">
@@ -309,10 +328,32 @@
 
 <nav class="tabs">
   <button data-t="novo" class="on"><span>＋</span>Orçamento</button>
+  <button data-t="cat"><span>📦</span>Catálogo</button>
   <button data-t="hist"><span>☰</span>Histórico</button>
   <button data-t="ia"><span>🤖</span>Ajuda IA</button>
   <button data-t="cfg"><span>⚙</span>Ajustes</button>
 </nav>
+
+<!-- Modal de Prévia Multi-Ângulo do Catálogo -->
+<div class="cat-modal" id="catModal" hidden>
+  <div class="cat-sheet">
+    <div class="cat-sheet-head">
+      <div>
+        <div class="muted" id="catModalCat"></div>
+        <h3 id="catModalNome"></h3>
+      </div>
+      <button type="button" class="cat-close" id="catModalClose" aria-label="Fechar">&times;</button>
+    </div>
+    <div class="cat-stage">
+      <img id="catModalImg" src="" alt="Prévia da peça">
+      <span class="cat-stage-lbl" id="catModalImgLbl"></span>
+    </div>
+    <div class="cat-thumbs" id="catModalThumbs"></div>
+    <div class="cat-specs" id="catModalSpecs"></div>
+    <button type="button" class="btn" id="btnUsarPecaCat" style="width:100%">✓ Escolher esta peça para o Orçamento</button>
+  </div>
+</div>
+
 <div class="toast" id="toast"></div>
 
 <script src="calc.js"></script>
@@ -320,6 +361,7 @@
 <script src="pdf.js"></script>
 <script src="ai.js"></script>
 <script src="store.js"></script>
+<script src="catalogo_data.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
