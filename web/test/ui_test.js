@@ -69,25 +69,25 @@ function writeSampleStl(filePath) {
   await type('#cliente', 'Maria Silva'); await type('#peca', 'Suporte de headset');
   await type('#gramas', '100'); await type('#hh', '5'); await type('#mm', '0');
   await type('#pix', '11999998888');
-  check((await txt('#rPreco')).includes('35,50'), 'preco manual PLA 100 g / 5 h / 15 min = R$ 35,50 -> ' + await txt('#rPreco'));
+  check((await txt('#rPreco')).includes('42,50'), 'preco manual PLA 100 g / 5 h / 15 min = R$ 42,50 -> ' + await txt('#rPreco'));
 
   // Trocar para PETG e informar R$ 110/kg -> preco sobe automaticamente
   await click('#matChips .chip[data-mat="PETG"]'); await sleep(100);
   await type('#precoKg', '110'); await sleep(100);
   const pPetg = await txt('#rPreco');
-  check(!pPetg.includes('35,50') && pPetg.startsWith('R$'), 'troca para PETG R$ 110/kg recalcula preco -> ' + pPetg);
+  check(!pPetg.includes('42,50') && pPetg.startsWith('R$'), 'troca para PETG R$ 110/kg recalcula preco -> ' + pPetg);
   await click('#matChips .chip[data-mat="PLA"]'); await sleep(100);
-  check((await txt('#rPreco')).includes('35,50'), 'volta para PLA restaura R$ 35,50');
+  check((await txt('#rPreco')).includes('42,50'), 'volta para PLA restaura R$ 42,50');
 
   // Aplicar cupom BEMVINDO10 (-10%)
   await click('#cupomChips .chip[data-cp="BEMVINDO10"]'); await sleep(150);
-  check((await txt('#rPreco')).includes('31,95') && !(await ev(`document.querySelector('#rSub').hidden`)), 'cupom BEMVINDO10 aplicado -> ' + await txt('#rPreco'));
+  check((await txt('#rPreco')).includes('38,25') && !(await ev(`document.querySelector('#rSub').hidden`)), 'cupom BEMVINDO10 aplicado -> ' + await txt('#rPreco'));
 
   // Editar preco final manualmente para R$ 40,00
   await type('#precoManual', '40'); await sleep(150);
   check((await txt('#rPreco')).includes('40,00') && !(await ev(`document.querySelector('#btnResetPreco').hidden`)), 'preco final editavel funciona -> ' + await txt('#rPreco'));
   await click('#btnResetPreco'); await sleep(100);
-  check((await txt('#rPreco')).includes('31,95'), 'voltar para automatico funciona');
+  check((await txt('#rPreco')).includes('38,25'), 'voltar para automatico funciona');
   await shot('02_orcamento_cupom_stl');
 
   // 3) Gerar PDF real com imagem + cupom + Pix

@@ -3,7 +3,7 @@
   'use strict';
 
   const DEFAULTS = {
-    filPreco: 200,        // R$ pagos no lote de filamento
+    filPreco: 300,        // R$ pagos no lote de filamento (R$ 100/kg)
     filRolos: 3,          // quantos rolos no lote
     filGramasRolo: 1000,  // gramas por rolo
     impPreco: 2500,       // R$ da impressora
@@ -27,18 +27,20 @@
 
   // Consumo medio real na Bambu Lab A1 por material (mesa aquecida + hotend)
   const FILAMENT_PRESETS = {
-    PLA:  { nome: 'PLA',  kwhPorHora: 0.15, precoKgPadrao: 66.67 },
+    PLA:  { nome: 'PLA',  kwhPorHora: 0.15, precoKgPadrao: 100.00 },
     PETG: { nome: 'PETG', kwhPorHora: 0.18, precoKgPadrao: 95.00 },
     ABS:  { nome: 'ABS',  kwhPorHora: 0.22, precoKgPadrao: 110.00 },
     TPU:  { nome: 'TPU',  kwhPorHora: 0.13, precoKgPadrao: 130.00 },
   };
 
-  // Canais de venda rapidos (taxas medias Brasil 2025/2026)
+  // Canais de venda rapidos (taxas reais Brasil 2026 - alinhado com Engenheiro Maker 3D)
   const CHANNELS = {
-    direto: { nome: 'Direto', taxaPlataforma: 0, taxaFixa: 0 },
-    shopee: { nome: 'Shopee', taxaPlataforma: 20, taxaFixa: 4 },
-    ml:     { nome: 'Mercado Livre', taxaPlataforma: 16, taxaFixa: 6 },
-    custom: { nome: 'Personalizado', taxaPlataforma: null, taxaFixa: null },
+    direto:      { nome: 'Direto', taxaPlataforma: 0, taxaFixa: 0 },
+    shopee:      { nome: 'Shopee', taxaPlataforma: 20, taxaFixa: 4 },
+    ml_classico: { nome: 'ML Clássico', taxaPlataforma: 13, taxaFixa: 6.5 },
+    ml:          { nome: 'ML Premium+Frete', taxaPlataforma: 16.5, taxaFixa: 14.45 },
+    hotmart:     { nome: 'Hotmart', taxaPlataforma: 9.9, taxaFixa: 1 },
+    custom:      { nome: 'Personalizado', taxaPlataforma: null, taxaFixa: null },
   };
 
   // Cupons iniciais (editaveis em Ajustes)

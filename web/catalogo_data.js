@@ -30,6 +30,7 @@ window.CATALOGO_PECAS = [
       }
     ],
     "video360": "catalogo_midia/01_01_oloide_classico_360.mp4",
+    "videoMontagem": null,
     "animWebp": null
   },
   {
@@ -62,6 +63,7 @@ window.CATALOGO_PECAS = [
       }
     ],
     "video360": "catalogo_midia/01_02_esfericon_360.mp4",
+    "videoMontagem": null,
     "animWebp": null
   },
   {
@@ -94,6 +96,7 @@ window.CATALOGO_PECAS = [
       }
     ],
     "video360": "catalogo_midia/01_03_roller_sqrt2_360.mp4",
+    "videoMontagem": null,
     "animWebp": null
   },
   {
@@ -126,6 +129,7 @@ window.CATALOGO_PECAS = [
       }
     ],
     "video360": "catalogo_midia/01_04_oloide_eliptico_360.mp4",
+    "videoMontagem": null,
     "animWebp": null
   },
   {
@@ -158,6 +162,7 @@ window.CATALOGO_PECAS = [
       }
     ],
     "video360": "catalogo_midia/01_05_hexasphericon_360.mp4",
+    "videoMontagem": null,
     "animWebp": null
   },
   {
@@ -190,6 +195,7 @@ window.CATALOGO_PECAS = [
       }
     ],
     "video360": "catalogo_midia/01_06_quadriloide_360.mp4",
+    "videoMontagem": null,
     "animWebp": null
   },
   {
@@ -222,6 +228,7 @@ window.CATALOGO_PECAS = [
       }
     ],
     "video360": "catalogo_midia/01_07_triloide_360.mp4",
+    "videoMontagem": null,
     "animWebp": null
   },
   {
@@ -254,6 +261,469 @@ window.CATALOGO_PECAS = [
       }
     ],
     "video360": "catalogo_midia/01_08_oloide_reuleaux_360.mp4",
+    "videoMontagem": null,
+    "animWebp": null
+  },
+  {
+    "id": "02_02_ron_weasley_20cm_multipartes",
+    "nome": "Ron Weasley 20cm MultiPartes",
+    "categoria": "Bonecos Chibi",
+    "dimsCm": [
+      14.7,
+      12.1,
+      20.5
+    ],
+    "pesoEstG": 300,
+    "horasEst": 12.5,
+    "fotos": [
+      {
+        "label": "Estúdio 3/4",
+        "src": "catalogo_midia/02_02_ron_weasley_20cm_multipartes_1.jpg"
+      },
+      {
+        "label": "Vista Explodida",
+        "src": "catalogo_midia/02_02_ron_weasley_20cm_multipartes_2.jpg"
+      },
+      {
+        "label": "Peças Separadas",
+        "src": "catalogo_midia/02_02_ron_weasley_20cm_multipartes_3.jpg"
+      },
+      {
+        "label": "Fundo Branco",
+        "src": "catalogo_midia/02_02_ron_weasley_20cm_multipartes_4.jpg"
+      }
+    ],
+    "video360": "catalogo_midia/02_02_ron_weasley_20cm_multipartes_360.mp4",
+    "videoMontagem": "catalogo_midia/02_02_ron_weasley_20cm_multipartes_montagem.mp4",
+    "animWebp": null
+  },
+  {
+    "id": "02_03_hermione_granger_20cm_multipartes",
+    "nome": "Hermione Granger 20cm MultiPartes",
+    "categoria": "Bonecos Chibi",
+    "dimsCm": [
+      14.7,
+      12.1,
+      20.5
+    ],
+    "pesoEstG": 300,
+    "horasEst": 12.5,
+    "fotos": [
+      {
+        "label": "Estúdio 3/4",
+        "src": "catalogo_midia/02_03_hermione_granger_20cm_multipartes_1.jpg"
+      },
+      {
+        "label": "Vista Explodida",
+        "src": "catalogo_midia/02_03_hermione_granger_20cm_multipartes_2.jpg"
+      },
+      {
+        "label": "Peças Separadas",
+        "src": "catalogo_midia/02_03_hermione_granger_20cm_multipartes_3.jpg"
+      },
+      {
+        "label": "Fundo Branco",
+        "src": "catalogo_midia/02_03_hermione_granger_20cm_multipartes_4.jpg"
+      }
+    ],
+    "video360": "catalogo_midia/02_03_hermione_granger_20cm_multipartes_360.mp4",
+    "videoMontagem": "catalogo_midia/02_03_hermione_granger_20cm_multipartes_montagem.mp4",
+    "animWebp": null
+  },
+  {
+    "id": "02_04_albus_dumbledore_20cm_multipartes",
+    "nome": "Albus Dumbledore 20cm MultiPartes",
+    "categoria": "Bonecos Chibi",
+    "dimsCm": [
+      14.7,
+      12.1,
+      20.5
+    ],
+    "pesoEstG": 300,
+    "horasEst": 12.5,
+    "fotos": [
+      {
+        "label": "Estúdio 3/4",
+        "src": "catalogo_midia/02_04_albus_dumbledore_20cm_multipartes_1.jpg"
+      },
+      {
+        "label": "Vista Explodida",
+        "src": "catalogo_midia/02_04_albus_dumbledore_20cm_multipartes_2.jpg"
+      },
+      {
+        "label": "Peças Separadas",
+        "src": "catalogo_midia/02_04_albus_dumbledore_20cm_multipartes_3.jpg"
+      },
+      {
+        "label": "Fundo Branco",
+        "src": "catalogo_midia/02_04_albus_dumbledore_20cm_multipartes_4.jpg"
+      }
+    ],
+    "video360": "catalogo_midia/02_04_albus_dumbledore_20cm_multipartes_360.mp4",
+    "videoMontagem": "catalogo_midia/02_04_albus_dumbledore_20cm_multipartes_montagem.mp4",
+    "animWebp": null
+  },
+  {
+    "id": "02_05_severus_snape_20cm_multipartes",
+    "nome": "Severus Snape 20cm MultiPartes",
+    "categoria": "Bonecos Chibi",
+    "dimsCm": [
+      14.7,
+      12.1,
+      20.5
+    ],
+    "pesoEstG": 300,
+    "horasEst": 12.5,
+    "fotos": [
+      {
+        "label": "Estúdio 3/4",
+        "src": "catalogo_midia/02_05_severus_snape_20cm_multipartes_1.jpg"
+      },
+      {
+        "label": "Vista Explodida",
+        "src": "catalogo_midia/02_05_severus_snape_20cm_multipartes_2.jpg"
+      },
+      {
+        "label": "Peças Separadas",
+        "src": "catalogo_midia/02_05_severus_snape_20cm_multipartes_3.jpg"
+      },
+      {
+        "label": "Fundo Branco",
+        "src": "catalogo_midia/02_05_severus_snape_20cm_multipartes_4.jpg"
+      }
+    ],
+    "video360": "catalogo_midia/02_05_severus_snape_20cm_multipartes_360.mp4",
+    "videoMontagem": "catalogo_midia/02_05_severus_snape_20cm_multipartes_montagem.mp4",
+    "animWebp": null
+  },
+  {
+    "id": "02_06_lord_voldemort_20cm_multipartes",
+    "nome": "Lord Voldemort 20cm MultiPartes",
+    "categoria": "Bonecos Chibi",
+    "dimsCm": [
+      14.7,
+      12.1,
+      20.5
+    ],
+    "pesoEstG": 300,
+    "horasEst": 12.5,
+    "fotos": [
+      {
+        "label": "Estúdio 3/4",
+        "src": "catalogo_midia/02_06_lord_voldemort_20cm_multipartes_1.jpg"
+      },
+      {
+        "label": "Vista Explodida",
+        "src": "catalogo_midia/02_06_lord_voldemort_20cm_multipartes_2.jpg"
+      },
+      {
+        "label": "Peças Separadas",
+        "src": "catalogo_midia/02_06_lord_voldemort_20cm_multipartes_3.jpg"
+      },
+      {
+        "label": "Fundo Branco",
+        "src": "catalogo_midia/02_06_lord_voldemort_20cm_multipartes_4.jpg"
+      }
+    ],
+    "video360": "catalogo_midia/02_06_lord_voldemort_20cm_multipartes_360.mp4",
+    "videoMontagem": "catalogo_midia/02_06_lord_voldemort_20cm_multipartes_montagem.mp4",
+    "animWebp": null
+  },
+  {
+    "id": "02_07_rubeus_hagrid_20cm_multipartes",
+    "nome": "Rubeus Hagrid 20cm MultiPartes",
+    "categoria": "Bonecos Chibi",
+    "dimsCm": [
+      14.7,
+      12.1,
+      20.5
+    ],
+    "pesoEstG": 300,
+    "horasEst": 12.5,
+    "fotos": [
+      {
+        "label": "Estúdio 3/4",
+        "src": "catalogo_midia/02_07_rubeus_hagrid_20cm_multipartes_1.jpg"
+      },
+      {
+        "label": "Vista Explodida",
+        "src": "catalogo_midia/02_07_rubeus_hagrid_20cm_multipartes_2.jpg"
+      },
+      {
+        "label": "Peças Separadas",
+        "src": "catalogo_midia/02_07_rubeus_hagrid_20cm_multipartes_3.jpg"
+      },
+      {
+        "label": "Fundo Branco",
+        "src": "catalogo_midia/02_07_rubeus_hagrid_20cm_multipartes_4.jpg"
+      }
+    ],
+    "video360": "catalogo_midia/02_07_rubeus_hagrid_20cm_multipartes_360.mp4",
+    "videoMontagem": "catalogo_midia/02_07_rubeus_hagrid_20cm_multipartes_montagem.mp4",
+    "animWebp": null
+  },
+  {
+    "id": "02_08_dobby_20cm_multipartes",
+    "nome": "Dobby 20cm MultiPartes",
+    "categoria": "Bonecos Chibi",
+    "dimsCm": [
+      14.7,
+      12.1,
+      20.5
+    ],
+    "pesoEstG": 300,
+    "horasEst": 12.5,
+    "fotos": [
+      {
+        "label": "Estúdio 3/4",
+        "src": "catalogo_midia/02_08_dobby_20cm_multipartes_1.jpg"
+      },
+      {
+        "label": "Vista Explodida",
+        "src": "catalogo_midia/02_08_dobby_20cm_multipartes_2.jpg"
+      },
+      {
+        "label": "Peças Separadas",
+        "src": "catalogo_midia/02_08_dobby_20cm_multipartes_3.jpg"
+      },
+      {
+        "label": "Fundo Branco",
+        "src": "catalogo_midia/02_08_dobby_20cm_multipartes_4.jpg"
+      }
+    ],
+    "video360": "catalogo_midia/02_08_dobby_20cm_multipartes_360.mp4",
+    "videoMontagem": "catalogo_midia/02_08_dobby_20cm_multipartes_montagem.mp4",
+    "animWebp": null
+  },
+  {
+    "id": "02_09_hedwig_20cm_multipartes",
+    "nome": "Hedwig 20cm MultiPartes",
+    "categoria": "Bonecos Chibi",
+    "dimsCm": [
+      14.7,
+      12.1,
+      20.5
+    ],
+    "pesoEstG": 300,
+    "horasEst": 12.5,
+    "fotos": [
+      {
+        "label": "Estúdio 3/4",
+        "src": "catalogo_midia/02_09_hedwig_20cm_multipartes_1.jpg"
+      },
+      {
+        "label": "Vista Explodida",
+        "src": "catalogo_midia/02_09_hedwig_20cm_multipartes_2.jpg"
+      },
+      {
+        "label": "Peças Separadas",
+        "src": "catalogo_midia/02_09_hedwig_20cm_multipartes_3.jpg"
+      },
+      {
+        "label": "Fundo Branco",
+        "src": "catalogo_midia/02_09_hedwig_20cm_multipartes_4.jpg"
+      }
+    ],
+    "video360": "catalogo_midia/02_09_hedwig_20cm_multipartes_360.mp4",
+    "videoMontagem": "catalogo_midia/02_09_hedwig_20cm_multipartes_montagem.mp4",
+    "animWebp": null
+  },
+  {
+    "id": "02_10_patronus_cervo_20cm_multipartes",
+    "nome": "Patronus Cervo 20cm MultiPartes",
+    "categoria": "Bonecos Chibi",
+    "dimsCm": [
+      14.7,
+      12.1,
+      20.5
+    ],
+    "pesoEstG": 300,
+    "horasEst": 12.5,
+    "fotos": [
+      {
+        "label": "Estúdio 3/4",
+        "src": "catalogo_midia/02_10_patronus_cervo_20cm_multipartes_1.jpg"
+      },
+      {
+        "label": "Vista Explodida",
+        "src": "catalogo_midia/02_10_patronus_cervo_20cm_multipartes_2.jpg"
+      },
+      {
+        "label": "Peças Separadas",
+        "src": "catalogo_midia/02_10_patronus_cervo_20cm_multipartes_3.jpg"
+      },
+      {
+        "label": "Fundo Branco",
+        "src": "catalogo_midia/02_10_patronus_cervo_20cm_multipartes_4.jpg"
+      }
+    ],
+    "video360": "catalogo_midia/02_10_patronus_cervo_20cm_multipartes_360.mp4",
+    "videoMontagem": "catalogo_midia/02_10_patronus_cervo_20cm_multipartes_montagem.mp4",
+    "animWebp": null
+  },
+  {
+    "id": "02_11_patronus_lontra_20cm_multipartes",
+    "nome": "Patronus Lontra 20cm MultiPartes",
+    "categoria": "Bonecos Chibi",
+    "dimsCm": [
+      14.7,
+      12.1,
+      20.5
+    ],
+    "pesoEstG": 300,
+    "horasEst": 12.5,
+    "fotos": [
+      {
+        "label": "Estúdio 3/4",
+        "src": "catalogo_midia/02_11_patronus_lontra_20cm_multipartes_1.jpg"
+      },
+      {
+        "label": "Vista Explodida",
+        "src": "catalogo_midia/02_11_patronus_lontra_20cm_multipartes_2.jpg"
+      },
+      {
+        "label": "Peças Separadas",
+        "src": "catalogo_midia/02_11_patronus_lontra_20cm_multipartes_3.jpg"
+      },
+      {
+        "label": "Fundo Branco",
+        "src": "catalogo_midia/02_11_patronus_lontra_20cm_multipartes_4.jpg"
+      }
+    ],
+    "video360": "catalogo_midia/02_11_patronus_lontra_20cm_multipartes_360.mp4",
+    "videoMontagem": "catalogo_midia/02_11_patronus_lontra_20cm_multipartes_montagem.mp4",
+    "animWebp": null
+  },
+  {
+    "id": "02_12_patronus_corca_20cm_multipartes",
+    "nome": "Patronus Corca 20cm MultiPartes",
+    "categoria": "Bonecos Chibi",
+    "dimsCm": [
+      14.7,
+      12.1,
+      20.5
+    ],
+    "pesoEstG": 300,
+    "horasEst": 12.5,
+    "fotos": [
+      {
+        "label": "Estúdio 3/4",
+        "src": "catalogo_midia/02_12_patronus_corca_20cm_multipartes_1.jpg"
+      },
+      {
+        "label": "Vista Explodida",
+        "src": "catalogo_midia/02_12_patronus_corca_20cm_multipartes_2.jpg"
+      },
+      {
+        "label": "Peças Separadas",
+        "src": "catalogo_midia/02_12_patronus_corca_20cm_multipartes_3.jpg"
+      },
+      {
+        "label": "Fundo Branco",
+        "src": "catalogo_midia/02_12_patronus_corca_20cm_multipartes_4.jpg"
+      }
+    ],
+    "video360": "catalogo_midia/02_12_patronus_corca_20cm_multipartes_360.mp4",
+    "videoMontagem": "catalogo_midia/02_12_patronus_corca_20cm_multipartes_montagem.mp4",
+    "animWebp": null
+  },
+  {
+    "id": "02_13_patronus_fenix_20cm_multipartes",
+    "nome": "Patronus Fenix 20cm MultiPartes",
+    "categoria": "Bonecos Chibi",
+    "dimsCm": [
+      14.7,
+      12.1,
+      20.5
+    ],
+    "pesoEstG": 300,
+    "horasEst": 12.5,
+    "fotos": [
+      {
+        "label": "Estúdio 3/4",
+        "src": "catalogo_midia/02_13_patronus_fenix_20cm_multipartes_1.jpg"
+      },
+      {
+        "label": "Vista Explodida",
+        "src": "catalogo_midia/02_13_patronus_fenix_20cm_multipartes_2.jpg"
+      },
+      {
+        "label": "Peças Separadas",
+        "src": "catalogo_midia/02_13_patronus_fenix_20cm_multipartes_3.jpg"
+      },
+      {
+        "label": "Fundo Branco",
+        "src": "catalogo_midia/02_13_patronus_fenix_20cm_multipartes_4.jpg"
+      }
+    ],
+    "video360": "catalogo_midia/02_13_patronus_fenix_20cm_multipartes_360.mp4",
+    "videoMontagem": "catalogo_midia/02_13_patronus_fenix_20cm_multipartes_montagem.mp4",
+    "animWebp": null
+  },
+  {
+    "id": "02_14_patronus_lobo_20cm_multipartes",
+    "nome": "Patronus Lobo 20cm MultiPartes",
+    "categoria": "Bonecos Chibi",
+    "dimsCm": [
+      14.7,
+      12.1,
+      20.5
+    ],
+    "pesoEstG": 300,
+    "horasEst": 12.5,
+    "fotos": [
+      {
+        "label": "Estúdio 3/4",
+        "src": "catalogo_midia/02_14_patronus_lobo_20cm_multipartes_1.jpg"
+      },
+      {
+        "label": "Vista Explodida",
+        "src": "catalogo_midia/02_14_patronus_lobo_20cm_multipartes_2.jpg"
+      },
+      {
+        "label": "Peças Separadas",
+        "src": "catalogo_midia/02_14_patronus_lobo_20cm_multipartes_3.jpg"
+      },
+      {
+        "label": "Fundo Branco",
+        "src": "catalogo_midia/02_14_patronus_lobo_20cm_multipartes_4.jpg"
+      }
+    ],
+    "video360": "catalogo_midia/02_14_patronus_lobo_20cm_multipartes_360.mp4",
+    "videoMontagem": "catalogo_midia/02_14_patronus_lobo_20cm_multipartes_montagem.mp4",
+    "animWebp": null
+  },
+  {
+    "id": "02_15_sirius_black_cachorro_20cm_multipartes",
+    "nome": "Sirius Black Cachorro 20cm MultiPartes",
+    "categoria": "Bonecos Chibi",
+    "dimsCm": [
+      14.7,
+      12.1,
+      20.5
+    ],
+    "pesoEstG": 300,
+    "horasEst": 12.5,
+    "fotos": [
+      {
+        "label": "Estúdio 3/4",
+        "src": "catalogo_midia/02_15_sirius_black_cachorro_20cm_multipartes_1.jpg"
+      },
+      {
+        "label": "Vista Explodida",
+        "src": "catalogo_midia/02_15_sirius_black_cachorro_20cm_multipartes_2.jpg"
+      },
+      {
+        "label": "Peças Separadas",
+        "src": "catalogo_midia/02_15_sirius_black_cachorro_20cm_multipartes_3.jpg"
+      },
+      {
+        "label": "Fundo Branco",
+        "src": "catalogo_midia/02_15_sirius_black_cachorro_20cm_multipartes_4.jpg"
+      }
+    ],
+    "video360": "catalogo_midia/02_15_sirius_black_cachorro_20cm_multipartes_360.mp4",
+    "videoMontagem": "catalogo_midia/02_15_sirius_black_cachorro_20cm_multipartes_montagem.mp4",
     "animWebp": null
   },
   {
@@ -286,6 +756,7 @@ window.CATALOGO_PECAS = [
       }
     ],
     "video360": "catalogo_midia/02_funko_pop_01_harry_potter_quadribol_95mm_360.mp4",
+    "videoMontagem": null,
     "animWebp": null
   },
   {
@@ -318,6 +789,7 @@ window.CATALOGO_PECAS = [
       }
     ],
     "video360": "catalogo_midia/02_funko_pop_02_ron_weasley_95mm_360.mp4",
+    "videoMontagem": null,
     "animWebp": null
   },
   {
@@ -350,6 +822,7 @@ window.CATALOGO_PECAS = [
       }
     ],
     "video360": "catalogo_midia/02_funko_pop_03_hermione_granger_95mm_360.mp4",
+    "videoMontagem": null,
     "animWebp": null
   },
   {
@@ -382,6 +855,7 @@ window.CATALOGO_PECAS = [
       }
     ],
     "video360": "catalogo_midia/02_funko_pop_04_albus_dumbledore_95mm_360.mp4",
+    "videoMontagem": null,
     "animWebp": null
   },
   {
@@ -414,6 +888,7 @@ window.CATALOGO_PECAS = [
       }
     ],
     "video360": "catalogo_midia/02_funko_pop_05_severus_snape_95mm_360.mp4",
+    "videoMontagem": null,
     "animWebp": null
   },
   {
@@ -446,6 +921,7 @@ window.CATALOGO_PECAS = [
       }
     ],
     "video360": "catalogo_midia/02_funko_pop_06_lord_voldemort_95mm_360.mp4",
+    "videoMontagem": null,
     "animWebp": null
   },
   {
@@ -478,6 +954,7 @@ window.CATALOGO_PECAS = [
       }
     ],
     "video360": "catalogo_midia/02_funko_pop_07_rubeus_hagrid_150mm_supersized_360.mp4",
+    "videoMontagem": null,
     "animWebp": null
   },
   {
@@ -510,6 +987,7 @@ window.CATALOGO_PECAS = [
       }
     ],
     "video360": "catalogo_midia/02_funko_pop_08_dobby_85mm_360.mp4",
+    "videoMontagem": null,
     "animWebp": null
   },
   {
@@ -542,6 +1020,7 @@ window.CATALOGO_PECAS = [
       }
     ],
     "video360": "catalogo_midia/02_funko_pop_09_hedwig_95mm_360.mp4",
+    "videoMontagem": null,
     "animWebp": null
   },
   {
@@ -574,6 +1053,7 @@ window.CATALOGO_PECAS = [
       }
     ],
     "video360": "catalogo_midia/02_funko_pop_10_patronus_harry_cervo_95mm_360.mp4",
+    "videoMontagem": null,
     "animWebp": null
   },
   {
@@ -606,6 +1086,7 @@ window.CATALOGO_PECAS = [
       }
     ],
     "video360": "catalogo_midia/02_funko_pop_11_patronus_hermione_lontra_95mm_360.mp4",
+    "videoMontagem": null,
     "animWebp": null
   },
   {
@@ -638,6 +1119,7 @@ window.CATALOGO_PECAS = [
       }
     ],
     "video360": "catalogo_midia/02_funko_pop_12_patronus_snape_corca_95mm_360.mp4",
+    "videoMontagem": null,
     "animWebp": null
   },
   {
@@ -670,6 +1152,7 @@ window.CATALOGO_PECAS = [
       }
     ],
     "video360": "catalogo_midia/02_funko_pop_13_patronus_dumbledore_fenix_95mm_360.mp4",
+    "videoMontagem": null,
     "animWebp": null
   },
   {
@@ -702,6 +1185,44 @@ window.CATALOGO_PECAS = [
       }
     ],
     "video360": "catalogo_midia/02_funko_pop_14_patronus_lupin_lobo_95mm_360.mp4",
+    "videoMontagem": null,
+    "animWebp": null
+  },
+  {
+    "id": "02_harry_potter_quadribol_20cm_multipartes",
+    "nome": "Harry Potter Quadribol 20cm MultiPartes",
+    "categoria": "Bonecos Chibi",
+    "dimsCm": [
+      14.7,
+      12.1,
+      20.5
+    ],
+    "pesoEstG": 300,
+    "horasEst": 12.5,
+    "fotos": [
+      {
+        "label": "Estúdio 3/4",
+        "src": "catalogo_midia/02_harry_potter_quadribol_20cm_multipartes_1.jpg"
+      },
+      {
+        "label": "Vista Explodida",
+        "src": "catalogo_midia/02_harry_potter_quadribol_20cm_multipartes_2.jpg"
+      },
+      {
+        "label": "Peças Separadas",
+        "src": "catalogo_midia/02_harry_potter_quadribol_20cm_multipartes_3.jpg"
+      },
+      {
+        "label": "Rosca e Encaixes",
+        "src": "catalogo_midia/02_harry_potter_quadribol_20cm_multipartes_4.jpg"
+      },
+      {
+        "label": "Fundo Branco",
+        "src": "catalogo_midia/02_harry_potter_quadribol_20cm_multipartes_5.jpg"
+      }
+    ],
+    "video360": "catalogo_midia/02_harry_potter_quadribol_20cm_multipartes_360.mp4",
+    "videoMontagem": "catalogo_midia/02_harry_potter_quadribol_20cm_multipartes_montagem.mp4",
     "animWebp": null
   },
   {
@@ -734,6 +1255,7 @@ window.CATALOGO_PECAS = [
       }
     ],
     "video360": "catalogo_midia/02_sirius_black_as_dog_chibi_3d_print_360.mp4",
+    "videoMontagem": null,
     "animWebp": null
   },
   {
@@ -766,6 +1288,7 @@ window.CATALOGO_PECAS = [
       }
     ],
     "video360": "catalogo_midia/03_02_harry_360.mp4",
+    "videoMontagem": null,
     "animWebp": null
   },
   {
@@ -798,6 +1321,7 @@ window.CATALOGO_PECAS = [
       }
     ],
     "video360": "catalogo_midia/03_03_patron_360.mp4",
+    "videoMontagem": null,
     "animWebp": null
   },
   {
@@ -830,6 +1354,7 @@ window.CATALOGO_PECAS = [
       }
     ],
     "video360": null,
+    "videoMontagem": null,
     "animWebp": null
   },
   {
@@ -862,6 +1387,7 @@ window.CATALOGO_PECAS = [
       }
     ],
     "video360": null,
+    "videoMontagem": null,
     "animWebp": null
   },
   {
@@ -894,6 +1420,7 @@ window.CATALOGO_PECAS = [
       }
     ],
     "video360": "catalogo_midia/03_3demon_book_nook_box_360.mp4",
+    "videoMontagem": null,
     "animWebp": null
   },
   {
@@ -918,6 +1445,7 @@ window.CATALOGO_PECAS = [
       }
     ],
     "video360": null,
+    "videoMontagem": null,
     "animWebp": "catalogo_midia/04_chaveiro_coracao_anatomico_360.webp"
   },
   {
@@ -950,6 +1478,7 @@ window.CATALOGO_PECAS = [
       }
     ],
     "video360": "catalogo_midia/04_dra_ana_helisa_porta_canetas_360.mp4",
+    "videoMontagem": null,
     "animWebp": null
   },
   {
@@ -974,6 +1503,7 @@ window.CATALOGO_PECAS = [
       }
     ],
     "video360": null,
+    "videoMontagem": null,
     "animWebp": "catalogo_midia/04_suporte_colar_medico_3d_360.webp"
   },
   {
@@ -998,6 +1528,7 @@ window.CATALOGO_PECAS = [
       }
     ],
     "video360": null,
+    "videoMontagem": null,
     "animWebp": "catalogo_midia/05_escultura_harry_potter_100mm_360.webp"
   },
   {
@@ -1022,6 +1553,7 @@ window.CATALOGO_PECAS = [
       }
     ],
     "video360": null,
+    "videoMontagem": null,
     "animWebp": "catalogo_midia/05_patronus_colecionavel_360.webp"
   },
   {
@@ -1046,6 +1578,7 @@ window.CATALOGO_PECAS = [
       }
     ],
     "video360": null,
+    "videoMontagem": null,
     "animWebp": "catalogo_midia/05_placa_plataforma_9_34_v1_360.webp"
   },
   {
@@ -1070,6 +1603,7 @@ window.CATALOGO_PECAS = [
       }
     ],
     "video360": null,
+    "videoMontagem": null,
     "animWebp": "catalogo_midia/05_placa_plataforma_9_34_v2_360.webp"
   },
   {
@@ -1090,6 +1624,7 @@ window.CATALOGO_PECAS = [
       }
     ],
     "video360": null,
+    "videoMontagem": null,
     "animWebp": "catalogo_midia/05_pomo_de_ouro_harry_potter_360.webp"
   },
   {
@@ -1114,6 +1649,7 @@ window.CATALOGO_PECAS = [
       }
     ],
     "video360": null,
+    "videoMontagem": null,
     "animWebp": "catalogo_midia/05_reliquias_da_morte_3d_360.webp"
   },
   {
@@ -1138,6 +1674,7 @@ window.CATALOGO_PECAS = [
       }
     ],
     "video360": null,
+    "videoMontagem": null,
     "animWebp": "catalogo_midia/06_suporte_notebook_ergonomico_360.webp"
   }
 ];

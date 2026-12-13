@@ -14,20 +14,37 @@
       };
       const cfg = Object.assign({}, root.Calc.DEFAULTS, d.cfg || {});
       if (!cfg.chavePix) cfg.chavePix = root.Calc.DEFAULTS.chavePix;
-      return {
+      const precosKg = Object.assign({}, defPrecosKg, d.precosKg || {});
+      let migrated = false;
+      if (!d.pla100Migrated) {
+        if (d.cfg && Number(d.cfg.filPreco) === 200 && (d.cfg.filRolos == null || Number(d.cfg.filRolos) === 3) && (d.cfg.filGramasRolo == null || Number(d.cfg.filGramasRolo) === 1000)) {
+          cfg.filPreco = 300;
+          migrated = true;
+        }
+        if (d.precosKg && Math.abs(Number(d.precosKg.PLA) - 66.67) < 0.05) {
+          precosKg.PLA = 100;
+          migrated = true;
+        }
+      }
+      const loaded = {
         cfg,
-        precosKg: Object.assign({}, defPrecosKg, d.precosKg || {}),
+        precosKg,
         hist: Array.isArray(d.hist) ? d.hist : [],
         cupons: Array.isArray(d.cupons) ? d.cupons : defCoupons,
         ai: Object.assign({ apiKey: '', model: '', chat: [] }, d.ai || {}),
         seq: d.seq || 0,
         lastBackup: d.lastBackup || null,
         lastAutoBackup: d.lastAutoBackup || null,
+        pla100Migrated: true,
       };
+      if (migrated) {
+        try { localStorage.setItem(KEY, JSON.stringify(loaded)); } catch (_) {}
+      }
+      return loaded;
     } catch (e) {
       return {
         cfg: Object.assign({}, root.Calc.DEFAULTS),
-        precosKg: { PLA: 66.67, PETG: 95, ABS: 110, TPU: 130 },
+        precosKg: { PLA: 100, PETG: 95, ABS: 110, TPU: 130 },
         hist: [], cupons: defCoupons, ai: { apiKey: '', model: '', chat: [] }, seq: 0,
         lastBackup: null,
         lastAutoBackup: null,
@@ -221,7 +238,13 @@
 
     const mergedCfg = Object.assign({}, root.Calc.DEFAULTS, currentDb.cfg || {}, backupData.cfg || {});
     if (!mergedCfg.chavePix) mergedCfg.chavePix = root.Calc.DEFAULTS.chavePix;
+    if (Number(mergedCfg.filPreco) === 200 && Number(mergedCfg.filRolos) === 3 && Number(mergedCfg.filGramasRolo) === 1000) {
+      mergedCfg.filPreco = 300;
+    }
     const mergedPrecosKg = Object.assign({}, currentDb.precosKg || {}, backupData.precosKg || {});
+    if (Math.abs(Number(mergedPrecosKg.PLA) - 66.67) < 0.05) {
+      mergedPrecosKg.PLA = 100;
+    }
     const mergedCupons = Array.isArray(backupData.cupons) && backupData.cupons.length
       ? backupData.cupons.map(c => Object.assign({}, c))
       : (currentDb.cupons || []);

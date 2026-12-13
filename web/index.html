@@ -15,7 +15,7 @@
 </head>
 <body>
 <header class="top">
-  <div class="brand"><img src="icon.svg" alt=""><span>Orçamento <b>3D</b></span><span class="ver-badge" id="verBadge">v2.2</span></div>
+  <div class="brand"><img src="icon.svg" alt="" width="32" height="32"><h1>Orçamento <b>3D</b></h1><span class="ver-badge" id="verBadge">v2.3</span></div>
   <div class="top-sub" id="topSub">Engenheiro Maker 3D · Bambu Lab</div>
 </header>
 
@@ -74,15 +74,15 @@
   <div class="card">
     <div class="row2" style="align-items:end">
       <div class="f">
-        <label>Filamento usado</label>
-        <div class="canais" id="matChips">
+        <span class="lbl-head" id="lblMat">Filamento usado</span>
+        <div class="canais" id="matChips" role="group" aria-labelledby="lblMat">
           <button type="button" class="chip on" data-mat="PLA">PLA</button>
           <button type="button" class="chip" data-mat="PETG">PETG</button>
           <button type="button" class="chip" data-mat="ABS">ABS</button>
           <button type="button" class="chip" data-mat="TPU">TPU</button>
         </div>
       </div>
-      <div class="f"><label for="precoKg">Preço do rolo 1 kg (R$)</label><input id="precoKg" inputmode="decimal" placeholder="66,67"></div>
+      <div class="f"><label for="precoKg">Preço do rolo 1 kg (R$)</label><input id="precoKg" inputmode="decimal" placeholder="100,00"></div>
     </div>
     <div class="row3">
       <div class="f"><label for="gramas">Peso da peça (g)</label><input id="gramas" inputmode="decimal" placeholder="0"></div>
@@ -109,11 +109,13 @@
       <div class="f"><label for="pix">Chave Pix (telefone no orçamento)</label><input id="pix" placeholder="(35) 99899-3135" autocomplete="off"></div>
     </div>
     <div class="f">
-      <label>Canal de venda</label>
-      <div class="canais" id="canais">
+      <span class="lbl-head" id="lblCanal">Canal de venda</span>
+      <div class="canais" id="canais" role="group" aria-labelledby="lblCanal">
         <button type="button" class="chip on" data-ch="direto">Direto</button>
         <button type="button" class="chip" data-ch="shopee">Shopee</button>
-        <button type="button" class="chip" data-ch="ml">Mercado Livre</button>
+        <button type="button" class="chip" data-ch="ml_classico">ML Clássico</button>
+        <button type="button" class="chip" data-ch="ml">ML Premium+Frete</button>
+        <button type="button" class="chip" data-ch="hotmart">Hotmart</button>
         <button type="button" class="chip" data-ch="custom">Outro</button>
       </div>
     </div>
@@ -187,7 +189,7 @@
 <!-- CATÁLOGO DE PEÇAS -->
 <section id="tab-cat" class="tab">
   <div class="cat-top-bar">
-    <input id="catSearch" class="cat-search" type="search" placeholder="🔍 Buscar peça (ex.: Harry, Dobby, Olóide...)" autocomplete="off">
+    <input id="catSearch" class="cat-search" type="search" aria-label="Buscar peça no catálogo" placeholder="🔍 Buscar peça (ex.: Harry, Dobby, Olóide…)" autocomplete="off">
     <button type="button" class="btn sm ghost" id="btnCatEditMode">✏️ Editar</button>
   </div>
   <div class="cat-edit-banner" id="catEditBanner" hidden>
@@ -277,7 +279,7 @@
     </div>
     <div class="ia-msgs" id="iaMsgs"></div>
     <div class="ia-bar">
-      <textarea id="iaInput" rows="1" placeholder="Pergunte qualquer coisa sobre o orçamento ou STL…"></textarea>
+      <textarea id="iaInput" rows="1" aria-label="Pergunta para o Especialista 3D" placeholder="Pergunte qualquer coisa sobre o orçamento ou STL…"></textarea>
       <button type="button" class="btn sm" id="btnIaSend">Enviar</button>
     </div>
   </div>
@@ -345,7 +347,7 @@
 </nav>
 
 <!-- Modal de Prévia Multi-Ângulo do Catálogo -->
-<div class="cat-modal" id="catModal" hidden>
+<div class="cat-modal" id="catModal" role="dialog" aria-modal="true" aria-labelledby="catModalNome" hidden>
   <div class="cat-sheet">
     <div class="cat-sheet-head">
       <div>
@@ -369,7 +371,7 @@
 </div>
 
 <!-- Modal de Edição de Peça do Catálogo -->
-<div class="cat-modal" id="catEditModal" hidden>
+<div class="cat-modal" id="catEditModal" role="dialog" aria-modal="true" aria-labelledby="catEditTitle" hidden>
   <div class="cat-sheet">
     <div class="cat-sheet-head">
       <div>
@@ -407,7 +409,7 @@
   </div>
 </div>
 
-<div class="toast" id="toast"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="calc.js"></script>
 <script src="parse.js"></script>

@@ -784,13 +784,28 @@
     db.cfg[k] = TEXT_KEYS.has(k) ? e.target.value : parseNum(e.target.value);
     if (k === 'lucroPct') $('lucro').value = db.cfg.lucroPct;
     if (k === 'chavePix' && !$('pix').value) $('pix').value = db.cfg.chavePix;
+    if (k === 'filPreco' || k === 'filRolos' || k === 'filGramasRolo') {
+      const plaKg = Math.round((parseNum(db.cfg.filPreco) / Math.max(1, parseNum(db.cfg.filRolos) * parseNum(db.cfg.filGramasRolo)) * 1000) * 100) / 100;
+      if (plaKg > 0) {
+        db.precosKg = db.precosKg || {};
+        db.precosKg.PLA = plaKg;
+        if (material === 'PLA') $('precoKg').value = num(plaKg);
+      }
+    }
     window.Store.save(db); update();
   });
   $('btnPadrao').onclick = () => {
     db.cfg = Object.assign({}, DEFAULTS, { nomeNegocio: db.cfg.nomeNegocio, chavePix: db.cfg.chavePix });
+    db.precosKg = {
+      PLA: Math.round((DEFAULTS.filPreco / (DEFAULTS.filRolos * DEFAULTS.filGramasRolo) * 1000) * 100) / 100,
+      PETG: FILAMENT_PRESETS.PETG.precoKgPadrao,
+      ABS: FILAMENT_PRESETS.ABS.precoKgPadrao,
+      TPU: FILAMENT_PRESETS.TPU.precoKgPadrao,
+    };
     db.cupons = DEFAULT_COUPONS.map(c => Object.assign({}, c));
     window.Store.save(db); renderCfg(); renderCfgCupons(); renderCouponChips();
     $('lucro').value = db.cfg.lucroPct; $('trab').value = db.cfg.preparoMin || '';
+    setMaterial(material);
     update(); toast('Valores padrão restaurados');
   };
 
@@ -1166,10 +1181,10 @@
             <button type="button" class="del" data-act="del" data-id="${esc(p.id)}" title="Excluir peça">🗑</button>
           </div>`
         : '';
-      const badgeTx = (p.video360 || p.animWebp) ? '↻ 360°' : (nFotos > 1 ? `${nFotos} ângulos` : '');
-      return `<article class="cat-card" data-id="${esc(p.id)}">
+      const badgeTx = p.videoMontagem ? '⚙ Montagem + 360°' : ((p.video360 || p.animWebp) ? '↻ 360°' : (nFotos > 1 ? `${nFotos} ângulos` : ''));
+      return `<article class="cat-card" data-id="${esc(p.id)}" role="button" tabindex="0" aria-label="Abrir ${esc(p.nome)} (${esc(fmtBRL(p.preco || 0))})">
         <div class="cat-img-wrap">
-          ${capa ? `<img src="${esc(capa)}" alt="${esc(p.nome)}" loading="lazy">` : '<div style="display:grid;place-items:center;height:100%;color:var(--mut);font-size:12px">Sem foto</div>'}
+          ${capa ? `<img src="${esc(capa)}" alt="${esc(p.nome)}" width="400" height="400" loading="lazy" decoding="async">` : '<div style="display:grid;place-items:center;height:100%;color:var(--mut);font-size:12px">Sem foto</div>'}
           ${precoTag}
           ${badgeTx ? `<span class="cat-badge">${badgeTx}</span>` : ''}
         </div>
@@ -1182,6 +1197,13 @@
     }).join('');
 
     grid.querySelectorAll('.cat-card').forEach(card => {
+      const activateCard = () => {
+        const item = getCatalogoLista().find(x => x.id === card.dataset.id);
+        if (item) {
+          if (catEditMode) abrirEditorCatalogo(item.id);
+          else abrirModalCatalogo(item);
+        }
+      };
       card.onclick = e => {
         const btn = e.target.closest('button[data-act]');
         if (btn) {
@@ -1194,12 +1216,15 @@
           else if (act === 'del') excluirPecaCatalogo(id);
           return;
         }
-        const item = getCatalogoLista().find(x => x.id === card.dataset.id);
-        if (item) {
-          if (catEditMode) abrirEditorCatalogo(item.id);
-          else abrirModalCatalogo(item);
-        }
+        activateCard();
       };
+      card.addEventListener('keydown', e => {
+        if (e.target !== card) return;
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          activateCard();
+        }
+      });
     });
   }
 
@@ -1233,14 +1258,15 @@
     $('catModalNome').textContent = item.nome;
 
     const medias = [];
-    if (item.video360) medias.push({ type: 'video', label: '↻ Giro 360° (MP4)', src: item.video360 });
-    else if (item.animWebp) medias.push({ type: 'anim', label: '↻ Giro 360°', src: item.animWebp });
+    if (item.videoMontagem) medias.push({ type: 'video', shortTag: '⚙', shortTxt: 'Montar', label: '⚙ Montagem Animada (Peças + Rosca)', src: item.videoMontagem });
+    if (item.video360) medias.push({ type: 'video', shortTag: '↻', shortTxt: '360°', label: '↻ Giro 360° (MP4)', src: item.video360 });
+    else if (item.animWebp) medias.push({ type: 'anim', shortTag: '↻', shortTxt: '360°', label: '↻ Giro 360°', src: item.animWebp });
     (item.fotos || []).forEach(f => medias.push({ type: 'foto', label: f.label, src: f.src }));
 
     const thumbs = $('catModalThumbs');
     thumbs.innerHTML = medias.map((m, i) => {
       if (m.type === 'video' || m.type === 'anim') {
-        return `<button type="button" class="cat-thumb cat-thumb-360${i === 0 ? ' on' : ''}" data-i="${i}" title="Giro 360°"><span>↻</span>360°</button>`;
+        return `<button type="button" class="cat-thumb cat-thumb-360${i === 0 ? ' on' : ''}" data-i="${i}" title="${esc(m.label)}"><span>${m.shortTag || '↻'}</span>${m.shortTxt || '360°'}</button>`;
       }
       return `<button type="button" class="cat-thumb${i === 0 ? ' on' : ''}" data-i="${i}" title="${esc(m.label)}"><img src="${esc(m.src)}" alt="${esc(m.label)}"></button>`;
     }).join('');
@@ -1430,6 +1456,11 @@
   };
   if ($('btnCatEditSave')) $('btnCatEditSave').onclick = salvarEditorCatalogo;
   if ($('btnCatEditDel')) $('btnCatEditDel').onclick = () => { if (catEditId) excluirPecaCatalogo(catEditId); };
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape') return;
+    if ($('catEditModal') && !$('catEditModal').hidden) fecharEditorCatalogo();
+    else if ($('catModal') && !$('catModal').hidden) fecharModalCatalogo();
+  });
   updateCatShortcut();
 
   const APP_VERSION = 'v2.2';
